@@ -89,36 +89,55 @@ The interface is based on the UX maps for the project: user journey map, persona
 
 ## Tech Stack
 
+* **Backend:** Python, [Flask](https://flask.palletsprojects.com/) (monolithic app with Jinja templates)
+* **Database:** SQLite
 * **Frontend:** HTML, CSS, JavaScript, [Bootstrap 5](https://getbootstrap.com/) and [Bootstrap Icons](https://icons.getbootstrap.com/) (via CDN)
-* **Backend:** Basic server/API 
-* **Database:** JSON
+* **Tests:** pytest
+
+---
+
+## Running Locally
+
+Requires Python 3.10+.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows (Git Bash): source .venv/Scripts/activate
+pip install -r requirements.txt
+flask --app loanly run --debug
+```
+
+Open http://127.0.0.1:5000. The SQLite database is created on the first run with demo data:
+
+| Account | Email | Password |
+|---|---|---|
+| Client | alex.johnson@example.com | loanly123 |
+| Admin | morgan.lee@example.com | loanly123 |
+
+Reset the data with `flask --app loanly init-db` and run the tests with `pytest`.
+
+More details for developers: [docs/BACKEND.md](docs/BACKEND.md).
 
 ---
 
 ## Project Structure
 
 ```
-frontend/
-├── index.html                 # Landing page
-├── login.html                 # Log in
-├── register.html              # Sign up
-├── dashboard.html             # Client: financial overview
-├── loans.html                 # Client: loans and lenders
-├── finances.html              # Client: income and expense log
-├── apply.html                 # Client: loan application form
-├── apply-review.html          # Client: review before submitting
-├── application.html           # Client: application status and decision
-├── admin.html                 # Admin: portfolio overview and application queue
-├── admin-application.html     # Admin: review and decide an application
-├── admin-borrowers.html       # Admin: borrower records
-├── css/
-│   ├── styles.css             # Brand colors and landing styles
-│   └── app.css                # Shared styles for client and admin pages
-├── js/
-│   └── main.js                # Landing page calculator and navbar
-└── img/
-    └── hero.svg
-docs/
-├── screenshots/               # App screenshots used in this README
-└── ux/                        # UX maps (PDF and page previews)
+loanly/
+├── __init__.py          # App factory: config, database, blueprints
+├── schema.sql           # SQLite tables
+├── db.py                # Database connection + `flask init-db`
+├── seed.py              # Demo data (personas Alex Johnson and Morgan Lee)
+├── decorators.py        # Logged-in user, @client_required, @admin_required
+├── finance.py           # Loan quote and form choices
+├── filters.py           # Jinja filters: money, dates, status colors
+├── main.py              # Landing page
+├── auth.py              # Log in, log out, register
+├── client.py            # Dashboard, my loans, income & expenses
+├── applications.py      # Apply, review, application status
+├── admin.py             # Admin overview, application review, borrowers
+├── templates/           # Jinja templates (layouts/, auth/, client/, applications/, admin/)
+└── static/              # CSS, JavaScript and images
+tests/                   # pytest tests
+docs/                    # Backend guide, screenshots and UX maps
 ```
