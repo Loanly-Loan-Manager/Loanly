@@ -5,7 +5,7 @@ Run it with:  flask --app loanly run --debug
 """
 import os
 
-from flask import Flask
+from flask import Flask, render_template
 
 
 def create_app(test_config=None):
@@ -27,6 +27,22 @@ def create_app(test_config=None):
     db.init_app(app)
     decorators.init_app(app)
     filters.init_app(app)
+
+    # One blueprint per block, so each person works in their own file.
+    from . import admin, applications, auth, client, main
+
+    app.register_blueprint(main.bp)
+    app.register_blueprint(auth.bp)
+    app.register_blueprint(client.bp)
+    app.register_blueprint(applications.bp)
+    app.register_blueprint(admin.bp)
+
+    @app.errorhandler(404)
+    def not_found(error):
+        return render_template(
+            "errors/error.html", code=404, title="Page not found",
+            message="The page you are looking for doesn't exist.",
+        ), 404
 
     with app.app_context():
         db.ensure_db()
