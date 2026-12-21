@@ -22,9 +22,11 @@ def create_app(test_config=None):
     if db_dir:
         os.makedirs(db_dir, exist_ok=True)
 
-    from . import db
+    from . import db, decorators, filters
 
     db.init_app(app)
+    decorators.init_app(app)
+    filters.init_app(app)
 
     with app.app_context():
         db.ensure_db()
