@@ -1,11 +1,6 @@
 {% extends "layouts/auth.html" %}
 {% block title %}Sign up{% endblock %}
 {% block content %}
-        {#
-          TODO (block 2, auth): the form posts to auth.register.
-          Validate on the server, show errors with the "is-invalid" class on each input,
-          and keep the values the user typed (value="{{ form.first_name }}").
-        #}
         <h1 class="h4 fw-bold mb-1">Create your account</h1>
         <p class="text-secondary mb-4">It takes less than a minute.</p>
         <form action="{{ url_for('auth.register') }}" method="post" novalidate>
@@ -15,35 +10,35 @@
           <div class="row g-3 mb-3">
             <div class="col-sm-6">
               <label for="first-name" class="form-label">First name</label>
-              <input type="text" class="form-control" id="first-name" name="first_name" autocomplete="given-name" required />
-              <div class="invalid-feedback">Enter your first name.</div>
+              <input type="text" class="form-control{% if errors.get('first_name') %} is-invalid{% endif %}" id="first-name" name="first_name" value="{{ form.get('first_name', '') }}" autocomplete="given-name" required aria-invalid="{{ 'true' if errors.get('first_name') else 'false' }}" />
+              <div class="invalid-feedback">{{ errors.get('first_name', 'Enter your first name.') }}</div>
             </div>
             <div class="col-sm-6">
               <label for="last-name" class="form-label">Last name</label>
-              <input type="text" class="form-control" id="last-name" name="last_name" autocomplete="family-name" required />
-              <div class="invalid-feedback">Enter your last name.</div>
+              <input type="text" class="form-control{% if errors.get('last_name') %} is-invalid{% endif %}" id="last-name" name="last_name" value="{{ form.get('last_name', '') }}" autocomplete="family-name" required aria-invalid="{{ 'true' if errors.get('last_name') else 'false' }}" />
+              <div class="invalid-feedback">{{ errors.get('last_name', 'Enter your last name.') }}</div>
             </div>
           </div>
           <div class="mb-3">
             <label for="email" class="form-label">Email</label>
-            <input type="email" class="form-control" id="email" name="email" placeholder="you@example.com" autocomplete="email" required />
-            <div class="invalid-feedback">Enter a valid email, like you@example.com.</div>
+            <input type="email" class="form-control{% if errors.get('email') %} is-invalid{% endif %}" id="email" name="email" value="{{ form.get('email', '') }}" placeholder="you@example.com" autocomplete="email" required aria-invalid="{{ 'true' if errors.get('email') else 'false' }}" />
+            <div class="invalid-feedback">{{ errors.get('email', 'Enter a valid email, like you@example.com.') }}</div>
           </div>
           <div class="mb-3">
             <label for="password" class="form-label">Password</label>
-            <input type="password" class="form-control" id="password" name="password" minlength="8" aria-describedby="password-help" required />
+            <input type="password" class="form-control{% if errors.get('password') %} is-invalid{% endif %}" id="password" name="password" minlength="8" aria-describedby="password-help" autocomplete="new-password" required aria-invalid="{{ 'true' if errors.get('password') else 'false' }}" />
             <div id="password-help" class="form-text">At least 8 characters.</div>
-            <div class="invalid-feedback">Your password needs at least 8 characters.</div>
+            <div class="invalid-feedback">{{ errors.get('password', 'Your password needs at least 8 characters.') }}</div>
           </div>
           <div class="mb-3">
             <label for="confirm-password" class="form-label">Confirm password</label>
-            <input type="password" class="form-control" id="confirm-password" name="confirm_password" minlength="8" required />
-            <div class="invalid-feedback">Passwords don't match.</div>
+            <input type="password" class="form-control{% if errors.get('confirm_password') %} is-invalid{% endif %}" id="confirm-password" name="confirm_password" minlength="8" autocomplete="new-password" required aria-invalid="{{ 'true' if errors.get('confirm_password') else 'false' }}" />
+            <div class="invalid-feedback">{{ errors.get('confirm_password', "Passwords don't match.") }}</div>
           </div>
           <div class="form-check mb-4">
-            <input class="form-check-input" type="checkbox" id="terms" name="terms" required />
+            <input class="form-check-input{% if errors.get('terms') %} is-invalid{% endif %}" type="checkbox" id="terms" name="terms" {% if form.get('terms') %}checked{% endif %} required aria-invalid="{{ 'true' if errors.get('terms') else 'false' }}" />
             <label class="form-check-label" for="terms">I agree to the <a href="#">terms and conditions</a></label>
-            <div class="invalid-feedback">You need to accept the terms to continue.</div>
+            <div class="invalid-feedback">{{ errors.get('terms', 'You need to accept the terms to continue.') }}</div>
           </div>
           <button type="submit" class="btn btn-primary w-100">Create account</button>
         </form>
