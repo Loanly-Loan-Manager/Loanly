@@ -21,7 +21,9 @@
           <div class="mb-3">
             <div class="d-flex justify-content-between">
               <label for="password" class="form-label">Password</label>
-              <a href="#" class="small">Forgot password?</a>
+              <a href="{{ url_for('auth.forgot_password') }}" class="small">
+                Forgot password?
+              </a>
             </div>
             <input type="password" class="form-control" id="password" name="password" autocomplete="current-password" required />
             <div class="invalid-feedback">Enter your password.</div>
