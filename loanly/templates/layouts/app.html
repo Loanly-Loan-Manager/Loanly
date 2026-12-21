@@ -1,0 +1,66 @@
+{#
+  Layout for every page after login (client and admin).
+  Child templates set:  {% block title %}  and  {% block content %}
+  The navbar changes with the role of the logged-in user (g.user).
+#}
+{% extends "base.html" %}
+{% set is_admin = g.user and g.user.role == "admin" %}
+{% if is_admin %}
+  {% set nav_items = [
+    ("admin.overview", "Overview", "speedometer2", ""),
+    ("admin.overview", "Applications", "inbox", "#queue"),
+    ("admin.borrowers", "Borrowers", "people", ""),
+  ] %}
+{% else %}
+  {% set nav_items = [
+    ("client.dashboard", "Dashboard", "grid", ""),
+    ("client.loans", "My loans", "bank", ""),
+    ("client.finances", "Income &amp; expenses", "wallet2", ""),
+    ("applications.apply", "Apply", "pencil-square", ""),
+    ("applications.status", "Application status", "hourglass-split", ""),
+  ] %}
+{% endif %}
+{% block body_class %}app bg-light{% endblock %}
+{% block body %}
+  <nav class="navbar navbar-expand-lg bg-white border-bottom">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="{{ url_for('admin.overview' if is_admin else 'client.dashboard') }}">LOAN<span>LY</span>{% if is_admin %} <span class="badge text-bg-dark fs-6 align-middle ms-1">Admin</span>{% endif %}</a>
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#app-nav"
+        aria-controls="app-nav"
+        aria-expanded="false"
+        aria-label="Toggle navigation"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="app-nav">
+        <ul class="navbar-nav me-auto">
+          {% for endpoint, label, icon, anchor in nav_items %}
+            {% set active = request.endpoint == endpoint and not anchor %}
+            <li class="nav-item"><a class="nav-link{% if active %} active{% endif %}"{% if active %} aria-current="page"{% endif %} href="{{ url_for(endpoint) }}{{ anchor }}"><i class="bi bi-{{ icon }} me-1"></i>{{ label | safe }}</a></li>
+          {% endfor %}
+        </ul>
+        {% if g.user %}
+        <div class="dropdown">
+          <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="bi bi-person-circle me-1"></i>{{ g.user.first_name }} {{ g.user.last_name }}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="#">Profile</a></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">Log out</a></li>
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4 py-lg-5">
+    {% include "_flashes.html" %}
+{% block content %}{% endblock %}
+  </main>
+{% endblock %}
