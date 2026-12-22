@@ -2,17 +2,102 @@
 
 Every route is protected with @admin_required, so only admins get here.
 """
+import secrets
 from datetime import date, datetime
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+from werkzeug.security import generate_password_hash
 
 from .db import get_db
-from .decorators import admin_required
+from .decorators import admin_required, csrf_token, validate_csrf_token
 from .finance import APPLICATION_STATUSES, quote
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
 BORROWER_STATUSES = ("Up to date", "Payment late", "Pending application")
+
+
+@bp.route("/deletion-requests")
+@admin_required
+def deletion_requests():
+    rows = get_db().execute(
+        "SELECT r.id, r.created_at, u.first_name, u.last_name, u.email,"
+        " (SELECT COUNT(*) FROM loans l WHERE l.user_id = u.id"
+        "  AND l.status IN ('Active', 'Approved')) AS open_loan_count,"
+        " (SELECT COUNT(*) FROM applications a WHERE a.user_id = u.id"
+        "  AND a.status = 'Pending') AS pending_application_count"
+        " FROM account_deletion_requests r"
+        " JOIN users u ON u.id = r.user_id"
+        " WHERE r.status = 'Pending' ORDER BY r.created_at, r.id"
+    ).fetchall()
+    return render_template(
+        "admin/deletion_requests.html",
+        requests=rows,
+        csrf_token=csrf_token(),
+    )
+
+
+@bp.route("/deletion-requests/<int:request_id>", methods=("POST",))
+@admin_required
+def review_deletion_request(request_id):
+    validate_csrf_token()
+    db = get_db()
+    db.execute("BEGIN IMMEDIATE")
+    deletion_request = db.execute(
+        "SELECT id, user_id FROM account_deletion_requests"
+        " WHERE id = ? AND status = 'Pending'",
+        (request_id,),
+    ).fetchone()
+    if deletion_request is None:
+        abort(404)
+
+    decision = request.form.get("decision")
+    if decision not in ("approve", "reject"):
+        db.rollback()
+        flash("Choose whether to approve or reject this request.", "danger")
+        return redirect(url_for("admin.deletion_requests"))
+
+    reviewed_at = datetime.now().replace(microsecond=0).isoformat()
+    note = request.form.get("note", "").strip()
+    if len(note) > 500:
+        db.rollback()
+        flash("The admin note must be 500 characters or fewer.", "danger")
+        return redirect(url_for("admin.deletion_requests"))
+    if decision == "approve":
+        user_id = deletion_request["user_id"]
+        anonymized_email = f"deleted-{user_id}-{secrets.token_hex(8)}@accounts.invalid"
+        db.execute(
+            "UPDATE users SET first_name = 'Deleted', last_name = 'User', email = ?,"
+            " password_hash = ?, employment_status = '', employer = '', monthly_income = 0,"
+            " is_deleted = 1 WHERE id = ?",
+            (anonymized_email, generate_password_hash(secrets.token_urlsafe(32)), user_id),
+        )
+        db.execute(
+            "UPDATE applications SET employment_status = '', employer = '' WHERE user_id = ?",
+            (user_id,),
+        )
+        db.execute(
+            "UPDATE applications SET status = 'Rejected',"
+            " note = 'Closed because account deletion was approved.',"
+            " decided_at = ?, decided_by = ?"
+            " WHERE user_id = ? AND status = 'Pending'",
+            (reviewed_at, g.user["id"], user_id),
+        )
+        status = "Approved"
+    else:
+        status = "Rejected"
+
+    db.execute(
+        "UPDATE account_deletion_requests SET status = ?, reviewed_at = ?, reviewed_by = ?,"
+        " admin_note = ? WHERE id = ?",
+        (status, reviewed_at, g.user["id"], note, request_id),
+    )
+    db.commit()
+    if decision == "approve":
+        flash("Deletion approved. The account was anonymized and financial history retained.", "success")
+    else:
+        flash("Deletion request rejected. The user can review the decision on their profile.", "info")
+    return redirect(url_for("admin.deletion_requests"))
 
 
 @bp.route("/")
@@ -32,10 +117,12 @@ def overview():
         (month_start,),
     ).fetchone()
     borrowers = db.execute(
-        "SELECT COUNT(DISTINCT user_id) FROM loans WHERE status = 'Active'"
+        "SELECT COUNT(DISTINCT l.user_id) FROM loans l JOIN users u ON u.id = l.user_id"
+        " WHERE l.status = 'Active' AND u.is_deleted = 0"
     ).fetchone()[0]
     new_clients = db.execute(
-        "SELECT COUNT(*) FROM users WHERE role = 'client' AND customer_since >= ?", (month_start,)
+        "SELECT COUNT(*) FROM users WHERE role = 'client' AND is_deleted = 0"
+        " AND customer_since >= ?", (month_start,)
     ).fetchone()[0]
 
     oldest_days = None
@@ -129,7 +216,8 @@ def borrowers():
         " (SELECT COALESCE(SUM(balance), 0) FROM loans l WHERE l.user_id = u.id AND l.status = 'Active') AS total_debt,"
         " (SELECT MAX(id) FROM applications a WHERE a.user_id = u.id) AS latest_app,"
         " EXISTS (SELECT 1 FROM applications a WHERE a.user_id = u.id AND a.status = 'Pending') AS has_pending"
-        " FROM users u WHERE u.role = 'client' ORDER BY u.last_name, u.first_name"
+        " FROM users u WHERE u.role = 'client' AND u.is_deleted = 0"
+        " ORDER BY u.last_name, u.first_name"
     ).fetchall()
 
     people = []

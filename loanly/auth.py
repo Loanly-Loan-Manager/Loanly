@@ -71,7 +71,7 @@ def login():
         password = request.form.get("password", "")
 
         user = get_db().execute(
-            "SELECT * FROM users WHERE email = ?", (email,)
+            "SELECT * FROM users WHERE email = ? AND is_deleted = 0", (email,)
         ).fetchone()
 
         if user is None or not check_password_hash(

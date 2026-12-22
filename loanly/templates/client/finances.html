@@ -15,7 +15,7 @@
             <span class="stat-icon text-bg-success"><i class="bi bi-arrow-down-circle"></i></span>
             <div>
               <p class="small text-secondary mb-1">Income this month</p>
-              <p class="h4 fw-bold mb-0" id="stat-income">$4,800</p>
+              <p class="h4 fw-bold mb-0" id="stat-income">{{ totals.income | money }}</p>
             </div>
           </div>
         </div>
@@ -26,7 +26,7 @@
             <span class="stat-icon text-bg-warning"><i class="bi bi-arrow-up-circle"></i></span>
             <div>
               <p class="small text-secondary mb-1">Expenses this month</p>
-              <p class="h4 fw-bold mb-0" id="stat-expenses">$3,170</p>
+              <p class="h4 fw-bold mb-0" id="stat-expenses">{{ totals.expenses | money }}</p>
             </div>
           </div>
         </div>
@@ -37,7 +37,7 @@
             <span class="stat-icon text-bg-primary"><i class="bi bi-graph-up-arrow"></i></span>
             <div>
               <p class="small text-secondary mb-1">Cash flow</p>
-              <p class="h4 fw-bold mb-0" id="stat-cash">+$1,630</p>
+              <p class="h4 fw-bold mb-0" id="stat-cash">{{ cash_flow | money }}</p>
             </div>
           </div>
         </div>
@@ -48,8 +48,8 @@
             <span class="stat-icon text-bg-secondary"><i class="bi bi-house"></i></span>
             <div>
               <p class="small text-secondary mb-1">Biggest category</p>
-              <p class="h4 fw-bold mb-0" id="stat-top">Housing</p>
-            <p class="small text-secondary mb-0" id="stat-top-note">$1,200 this month</p>
+              <p class="h4 fw-bold mb-0" id="stat-top">{{ top_category.category if top_category else "—" }}</p>
+            <p class="small text-secondary mb-0" id="stat-top-note">{{ top_category.amount | money if top_category else "No expenses this month" }}</p>
             </div>
           </div>
         </div>
@@ -63,31 +63,42 @@
             <h2 class="h6 fw-bold mb-0">Add a record</h2>
           </div>
           <div class="card-body">
-            <form id="record-form" action="#" method="post" novalidate>
+            {% if errors %}
+            <div class="alert alert-danger" role="alert">
+              <ul class="mb-0">
+                {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+              </ul>
+            </div>
+            {% endif %}
+            <form id="record-form" action="{{ url_for('client.finances') }}" method="post" novalidate>
               <div class="mb-3">
                 <span class="form-label d-block">Type</span>
                 <div class="btn-group w-100" role="group" aria-label="Record type">
-                  <input type="radio" class="btn-check" name="type" id="type-income" value="income" checked />
+                  <input type="radio" class="btn-check" name="type" id="type-income" value="income"
+                         {% if form.get("type", "income") == "income" %}checked{% endif %} />
                   <label class="btn btn-outline-success" for="type-income">Income</label>
-                  <input type="radio" class="btn-check" name="type" id="type-expense" value="expense" />
+                  <input type="radio" class="btn-check" name="type" id="type-expense" value="expense"
+                         {% if form.get("type") == "expense" %}checked{% endif %} />
                   <label class="btn btn-outline-danger" for="type-expense">Expense</label>
                 </div>
               </div>
               <div class="mb-3">
                 <label for="description" class="form-label">Description</label>
-                <input type="text" class="form-control" id="description" name="description" placeholder="e.g. Salary" required />
+                <input type="text" class="form-control" id="description" name="description" placeholder="e.g. Salary"
+                       value="{{ form.get('description', '') }}" required />
               </div>
               <div class="mb-3">
                 <label for="category" class="form-label">Category</label>
                 <select class="form-select" id="category" name="category" required>
-                  <option value="" selected disabled>Choose a category</option>
-                  <option>Salary</option>
-                  <option>Freelance</option>
-                  <option>Housing</option>
-                  <option>Food</option>
-                  <option>Transport</option>
-                  <option>Loan payments</option>
-                  <option>Other</option>
+                  <option value="" {% if not form.get("category") %}selected{% endif %} disabled>Choose a category</option>
+                  {% for category in categories_by_type.income %}
+                  <option value="{{ category }}" data-type="income"
+                          {% if form.get("category") == category %}selected{% endif %}>{{ category }}</option>
+                  {% endfor %}
+                  {% for category in categories_by_type.expense %}
+                  <option value="{{ category }}" data-type="expense"
+                          {% if form.get("category") == category %}selected{% endif %}>{{ category }}</option>
+                  {% endfor %}
                 </select>
               </div>
               <div class="row g-3 mb-4">
@@ -95,12 +106,13 @@
                   <label for="amount" class="form-label">Amount</label>
                   <div class="input-group">
                     <span class="input-group-text">$</span>
-                    <input type="number" class="form-control" id="amount" name="amount" min="0" step="0.01" required />
+                    <input type="number" class="form-control" id="amount" name="amount" min="0.01" step="0.01"
+                           value="{{ form.get('amount', '') }}" required />
                   </div>
                 </div>
                 <div class="col-6">
                   <label for="date" class="form-label">Date</label>
-                  <input type="date" class="form-control" id="date" name="date" required />
+                  <input type="date" class="form-control" id="date" name="date" value="{{ form.get('date', '') }}" required />
                 </div>
               </div>
               <button type="submit" class="btn btn-primary w-100">Save record</button>
@@ -119,52 +131,42 @@
                 <tr><th>Date</th><th>Description</th><th>Category</th><th class="text-end">Amount</th></tr>
               </thead>
               <tbody id="record-rows">
+                {% for transaction in transactions %}
                 <tr>
-                  <td class="text-secondary">Nov 25</td>
-                  <td class="fw-semibold">Salary</td>
-                  <td><span class="badge text-bg-light border">Income</span></td>
-                  <td class="text-end fw-semibold text-success">$4,000</td>
+                  <td class="text-secondary">{{ transaction.date | date('short') }}</td>
+                  <td class="fw-semibold">{{ transaction.description }}</td>
+                  <td><span class="badge text-bg-light border">{{ transaction.category }}</span></td>
+                  <td class="text-end fw-semibold {{ 'text-success' if transaction.type == 'income' else 'text-danger' }}">
+                    {{ '+' if transaction.type == 'income' else '-' }}{{ transaction.amount | money }}
+                  </td>
                 </tr>
-                <tr>
-                  <td class="text-secondary">Nov 22</td>
-                  <td class="fw-semibold">Freelance project</td>
-                  <td><span class="badge text-bg-light border">Income</span></td>
-                  <td class="text-end fw-semibold text-success">$800</td>
-                </tr>
-                <tr>
-                  <td class="text-secondary">Nov 20</td>
-                  <td class="fw-semibold">Rent</td>
-                  <td><span class="badge text-bg-light border">Housing</span></td>
-                  <td class="text-end fw-semibold ">-$1,200</td>
-                </tr>
-                <tr>
-                  <td class="text-secondary">Nov 18</td>
-                  <td class="fw-semibold">Northwind Bank payment</td>
-                  <td><span class="badge text-bg-light border">Loan payments</span></td>
-                  <td class="text-end fw-semibold ">-$380</td>
-                </tr>
-                <tr>
-                  <td class="text-secondary">Nov 15</td>
-                  <td class="fw-semibold">Groceries</td>
-                  <td><span class="badge text-bg-light border">Food</span></td>
-                  <td class="text-end fw-semibold ">-$260</td>
-                </tr>
-                <tr>
-                  <td class="text-secondary">Nov 12</td>
-                  <td class="fw-semibold">Gas</td>
-                  <td><span class="badge text-bg-light border">Transport</span></td>
-                  <td class="text-end fw-semibold ">-$90</td>
-                </tr>
-                <tr>
-                  <td class="text-secondary">Nov 10</td>
-                  <td class="fw-semibold">Contoso Credit Union payment</td>
-                  <td><span class="badge text-bg-light border">Loan payments</span></td>
-                  <td class="text-end fw-semibold ">-$200</td>
-                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center text-secondary py-4">No income or expenses recorded yet.</td></tr>
+                {% endfor %}
               </tbody>
             </table>
           </div>
         </div>
       </div>
     </div>
+{% endblock %}
+{% block scripts %}
+  {{ super() }}
+  <script>
+    const categorySelect = document.getElementById("category");
+    const transactionTypeInputs = document.querySelectorAll('input[name="type"]');
+    function updateCategories() {
+      const selectedType = document.querySelector('input[name="type"]:checked').value;
+      categorySelect.querySelectorAll("option[data-type]").forEach((option) => {
+        const visible = option.dataset.type === selectedType;
+        option.hidden = !visible;
+        option.disabled = !visible;
+      });
+      if (categorySelect.selectedOptions[0].dataset.type !== selectedType) {
+        categorySelect.value = "";
+      }
+    }
+    transactionTypeInputs.forEach((input) => input.addEventListener("change", updateCategories));
+    updateCategories();
+  </script>
 {% endblock %}

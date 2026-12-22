@@ -1,0 +1,57 @@
+{% extends "layouts/app.html" %}
+{% block title %}Account deletion requests{% endblock %}
+{% block content %}
+  <div class="mb-4">
+    <h1 class="h3 fw-bold mb-1">Account deletion requests</h1>
+    <p class="text-secondary mb-0">Review requests from clients with open loans or pending applications.</p>
+  </div>
+
+  <div class="card">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Client</th>
+            <th>Open loans</th>
+            <th>Pending applications</th>
+            <th>Requested</th>
+            <th>Decision</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in requests %}
+          <tr>
+            <td>
+              <div class="fw-semibold">{{ item.first_name }} {{ item.last_name }}</div>
+              <div class="small text-secondary">{{ item.email }}</div>
+            </td>
+            <td>{{ item.open_loan_count }}</td>
+            <td>{{ item.pending_application_count }}</td>
+            <td class="text-secondary">{{ item.created_at | datetime }}</td>
+            <td>
+              <form method="post" action="{{ url_for('admin.review_deletion_request', request_id=item.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+                <label class="visually-hidden" for="note-{{ item.id }}">Optional note for client</label>
+                <input class="form-control form-control-sm mb-2" id="note-{{ item.id }}" name="note"
+                       maxlength="500" placeholder="Optional note for client" />
+                <div class="d-flex gap-2">
+                  <button class="btn btn-sm btn-success" type="submit" name="decision" value="approve">
+                    Approve
+                  </button>
+                  <button class="btn btn-sm btn-outline-danger" type="submit" name="decision" value="reject">
+                    Reject
+                  </button>
+                </div>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="5" class="text-center text-secondary py-4">There are no pending account deletion requests.</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% endblock %}

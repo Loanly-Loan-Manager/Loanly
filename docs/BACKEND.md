@@ -37,13 +37,13 @@ Each block has its **own Python file** and **own templates folder**, so we don't
 |---|---|---|---|
 | 1. Base | `__init__.py`, `db.py`, `schema.sql`, `seed.py`, `decorators.py`, `filters.py`, `finance.py` | `base.html`, `layouts/` | ✅ Done |
 | 2. Auth | `loanly/auth.py` | `templates/auth/` | Login + logout done, **register TODO** |
-| 3. Client pages | `loanly/client.py` | `templates/client/` | TODO |
+| 3. Client pages | `loanly/client.py` | `templates/client/` | ✅ Done: dashboard, loans, income/expenses, profile and account deletion |
 | 4. Loan applications | `loanly/applications.py` | `templates/applications/` | ✅ Done: validated apply, review, submit and status flow |
-| 5. Admin | `loanly/admin.py` | `templates/admin/` | TODO |
-| 6. Tests | `tests/` | – | Application workflow tests added; run `pytest` before PR |
+| 5. Admin | `loanly/admin.py` | `templates/admin/` | Admin decisions and account deletion review queue implemented |
+| 6. Tests | `tests/` | – | Client, account-deletion and application workflow tests added; run `pytest` before PR |
 | 7. Deploy + README | `requirements.txt`, `README.md` | – | TODO |
 
-Routes still marked TODO are unfinished. The loan application flow validates submissions, stores pending applications, and displays current decisions to the applicant.
+Routes still marked TODO are unfinished. Client pages load records from SQLite and scope them to the logged-in user. The loan application flow validates submissions, stores pending applications, and displays current decisions to the applicant.
 
 Need to change a shared file (`base.html`, `layouts/app.html`, `schema.sql`, `__init__.py`)? Ask in the group first.
 
@@ -75,14 +75,19 @@ Always use `?` placeholders, never f-strings, in SQL (prevents SQL injection). R
 
 | Table | Main columns |
 |---|---|
-| `users` | id, role (`client`/`admin`), first_name, last_name, email, password_hash, employment_status, employer, monthly_income, payment_status (`up_to_date`/`late`), customer_since |
+| `users` | id, role (`client`/`admin`), first_name, last_name, email, password_hash, employment_status, employer, monthly_income, payment_status (`up_to_date`/`late`), customer_since, is_deleted |
 | `loans` | id, user_id, lender, amount, rate, term_months, balance, status (`Active`/`Approved`/`Paid off`/`Rejected`), application_id |
 | `applications` | id (shown as `LN-1042`), user_id, amount, term_months, purpose, rate, employment_status, employer, monthly_income, existing_debt, monthly_expenses, status (`Pending`/`Approved`/`Rejected`), note, submitted_at, decided_at, decided_by |
 | `transactions` | id, user_id, type (`income`/`expense`), description, category, amount, date (`YYYY-MM-DD`) |
+| `account_deletion_requests` | id, user_id, status (`Pending`/`Approved`/`Rejected`), created_at, reviewed_at, reviewed_by, admin_note |
+
+### Account deletion
+
+Clients open a confirmation dialog and enter the exact phrase `Yes i want to delete my account`. Accounts with an `Active` or `Approved` loan, or a `Pending` application, are sent to the admin deletion queue. Approval anonymizes personal and employment details, disables login, and retains financial history; rejection keeps the account and displays the admin's note on the profile. Accounts without those blockers are deleted immediately along with their linked records. Existing databases receive the new deletion schema on startup without being reset.
 
 ### Logged-in user and permissions (`loanly/decorators.py`)
 
-- `g.user` is the logged-in user (or `None`). In templates: `{{ g.user.first_name }}`.
+- `g.user` is the logged-in user (or `None`). In templates: `{% raw %}{{ g.user.first_name }}{% endraw %}`.
 - `@client_required` → only clients (admins get sent to `/admin/`).
 - `@admin_required` → only admins (clients get sent to `/dashboard`).
 
@@ -96,6 +101,7 @@ quote(5000, 12)   # {"monthly": 444.24, "total": 5330.93, "interest": 330.93, "r
 
 ### Template filters (`loanly/filters.py`)
 
+{% raw %}
 ```jinja
 {{ loan.amount | money }}              {# $12,000 #}
 {{ app.amount | money(2) }}            {# $5,000.00 #}
@@ -104,6 +110,7 @@ quote(5000, 12)   # {"monthly": 444.24, "total": 5330.93, "interest": 330.93, "r
 {{ app.decided_at | datetime }}        {# Dec 20, 2026 at 3:32 PM #}
 <span class="badge status-badge {{ loan.status | status_class }}">{{ loan.status }}</span>
 ```
+{% endraw %}
 
 ### Messages to the user
 
