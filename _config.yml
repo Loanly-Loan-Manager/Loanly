@@ -1,0 +1,5 @@
+# GitHub Pages (Jekyll) settings.
+# BACKEND.md contains Jinja lines ({{ ... }}) that Jekyll
+# tries to render and fails, so lets keep it out of the Pages build.
+exclude:
+  - docs/BACKEND.md
