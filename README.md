@@ -1,6 +1,8 @@
 # LOANLY
 
-LOANLY is a loan-management web app built with Flask, Jinja templates, and SQLite. Clients can manage their finances and apply for loans; administrators can review applications and manage borrowers.
+LOANLY is a loan-management web app built with Flask, Jinja templates, SQLite, and PostgreSQL. Clients can manage their finances and apply for loans; administrators can review applications and manage borrowers.
+
+**Live demo:** <https://loanly-pearl.vercel.app/>
 
 ## Features
 
@@ -12,7 +14,9 @@ LOANLY is a loan-management web app built with Flask, Jinja templates, and SQLit
 - Review a repayment estimate before submitting a loan application.
 - Check application status, including administrator decisions and notes.
 - View profile details and request account deletion.
-- Confirm immediate account deletion by entering `Yes i want to delete my account`. Accounts with active or approved loans, or pending applications, go to the administrator for review. Approved requests anonymize personal details and disable login while retaining financial history.
+- Confirm immediate account deletion by entering `Yes i want to delete my account`.
+- Accounts with active or approved loans, or pending applications, go to the administrator for review.
+- Approved account-deletion requests anonymize personal details and disable login while retaining financial history.
 
 ### Administrators
 
@@ -22,7 +26,7 @@ LOANLY is a loan-management web app built with Flask, Jinja templates, and SQLit
 
 ## Improvements over the earlier frontend
 
-- **Static/demo-only client pages:** replaced fixed values with user-specific records stored in SQLite.
+- **Static/demo-only client pages:** replaced fixed values with user-specific records stored in SQLite or PostgreSQL.
 - **Loan requests that were only frontend screens:** added server-side validation, database persistence, and ownership checks on application status pages.
 - **No safe account-deletion flow:** added confirmation, administrator review for accounts with pending financial activity, and anonymization that retains financial history.
 
@@ -55,7 +59,7 @@ LOANLY is a loan-management web app built with Flask, Jinja templates, and SQLit
   <img src="docs/screenshots/mobile-dashboard.png" alt="Client dashboard on mobile" width="260" />
 </p>
 
-More screenshots are in [`docs/screenshots`](docs/screenshots).
+More screenshots are available in [`docs/screenshots`](docs/screenshots).
 
 ## User journey
 
@@ -87,9 +91,23 @@ The interface is informed by the project's user journey map, personas, and emoti
 
 - Python 3.10+
 - Flask with server-rendered Jinja templates
-- SQLite
+- SQLite for local development
+- PostgreSQL with Neon for deployed use
 - HTML, CSS, JavaScript, Bootstrap 5, and Bootstrap Icons
 - pytest
+
+## Try the deployed app
+
+Open **<https://loanly-pearl.vercel.app/>** and choose either interface:
+
+| Role | Email | Password |
+|---|---|---|
+| Client | `alex.johnson@example.com` | `loanly123` |
+| Admin | `morgan.lee@example.com` | `loanly123` |
+
+Use the client account to explore the dashboard, finances, loan applications, and account profile. Use the admin account to review applications, inspect borrower activity, and handle deletion requests.
+
+These are demo accounts only. They are for evaluation and should not be used in a production deployment.
 
 ## Run locally
 
@@ -109,7 +127,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-Then install dependencies and start Flask:
+Install dependencies and start Flask:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -123,16 +141,14 @@ Open <http://127.0.0.1:5000>. On first run, LOANLY creates its SQLite database a
 | Client | `alex.johnson@example.com` | `loanly123` |
 | Admin | `morgan.lee@example.com` | `loanly123` |
 
-These are local demo credentials only; do not use them in a production deployment.
-
 ## How to use LOANLY
 
 ### Clients
 
-1. Open the local app at <http://127.0.0.1:5000> after starting Flask.
-2. Register or log in.
-3. Review your loans and finances, record income or expenses, and submit a loan application if needed.
-4. Return to Application status to follow the administrator's decision.
+1. Open the local app or the [deployed app](https://loanly-pearl.vercel.app/).
+2. Register or log in with a client account.
+3. Review loans and finances, record income or expenses, and submit a loan application if needed.
+4. Open Application status to follow the administrator's decision.
 
 ### Administrators
 
@@ -150,7 +166,7 @@ Run the test suite from the project directory:
 pytest
 ```
 
-To recreate the database and reload demo data:
+To recreate the local database and reload demo data:
 
 ```bash
 flask --app loanly init-db
@@ -179,13 +195,14 @@ loanly/
   applications.py   Loan application form, review, submission, and status
   auth.py           Login, registration, and password reset
   client.py         Client dashboard, loans, finances, and profile
-  db.py             SQLite connection and database commands
+  db.py             Database connections and database commands
   finance.py        Loan calculations and form choices
   schema.sql        Database schema
   templates/        Jinja pages and layouts
   static/           CSS, JavaScript, and static assets
 tests/              pytest test suite
 docs/               Backend guide, screenshots, and UX research
+app.py              Vercel entrypoint
 ```
 
 For database conventions and team workflow, see [the backend guide](docs/BACKEND.md). The UX research is in [the UX maps](docs/ux/Loan_Manager_UX_Maps.pdf).
