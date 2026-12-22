@@ -49,8 +49,12 @@ def get_db():
 def _execute_schema(db, schema):
     if getattr(db, "is_postgres", False):
         for statement in schema.split(";"):
-            if statement.strip():
-                db.execute(statement)
+            cleaned = "\n".join(
+                line for line in statement.splitlines()
+                if line.strip() and not line.strip().startswith("--")
+            ).strip()
+            if cleaned:
+                db.execute(cleaned)
     else:
         db.executescript(schema)
 

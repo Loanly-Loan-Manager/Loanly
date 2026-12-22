@@ -7,6 +7,13 @@ import os
 
 from flask import Flask, render_template
 
+def _normalize_db_url(raw_url: str | None) -> str | None:
+    if not raw_url:
+        return None
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        return url.replace("postgres://", "postgresql://", 1)
+    return url
 
 def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
@@ -22,6 +29,10 @@ def create_app(test_config=None):
     )
     if test_config:
         app.config.update(test_config)
+    
+    normalized_url = _normalize_db_url(app.config.get("DATABASE_URL"))
+    if normalized_url:
+        app.config["DATABASE_URL"] = normalized_url
 
     db_dir = os.path.dirname(app.config["DATABASE"])
     if db_dir:
