@@ -38,12 +38,12 @@ Each block has its **own Python file** and **own templates folder**, so we don't
 | 1. Base | `__init__.py`, `db.py`, `schema.sql`, `seed.py`, `decorators.py`, `filters.py`, `finance.py` | `base.html`, `layouts/` | ✅ Done |
 | 2. Auth | `loanly/auth.py` | `templates/auth/` | Login + logout done, **register TODO** |
 | 3. Client pages | `loanly/client.py` | `templates/client/` | ✅ Done: dashboard, loans, income/expenses, profile and account deletion |
-| 4. Loan applications | `loanly/applications.py` | `templates/applications/` | TODO |
+| 4. Loan applications | `loanly/applications.py` | `templates/applications/` | ✅ Done: validated apply, review, submit and status flow |
 | 5. Admin | `loanly/admin.py` | `templates/admin/` | Admin decisions and account deletion review queue implemented |
-| 6. Tests | `tests/` | – | Client and account-deletion tests added; run `pytest` before PR |
+| 6. Tests | `tests/` | – | Client, account-deletion and application workflow tests added; run `pytest` before PR |
 | 7. Deploy + README | `requirements.txt`, `README.md` | – | TODO |
 
-Routes still marked TODO are unfinished. Completed client pages load records from SQLite and scope them to the logged-in user.
+Routes still marked TODO are unfinished. Client pages load records from SQLite and scope them to the logged-in user. The loan application flow validates submissions, stores pending applications, and displays current decisions to the applicant.
 
 Need to change a shared file (`base.html`, `layouts/app.html`, `schema.sql`, `__init__.py`)? Ask in the group first.
 

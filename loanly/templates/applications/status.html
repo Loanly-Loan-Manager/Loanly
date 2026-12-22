@@ -1,25 +1,17 @@
 {% extends "layouts/app.html" %}
 {% block title %}Application status{% endblock %}
 {% block content %}
-    <div id="application-empty" class="d-none">
-      <h1 class="h3 fw-bold mb-2">No application yet</h1>
-      <p class="text-secondary mb-4">When you submit a loan request, its status will show up here.</p>
-      <a href="{{ url_for('applications.apply') }}" class="btn btn-primary">Apply for a loan</a>
-    </div>
-    <div id="application-has">
-    <div class="alert alert-success" role="alert" id="submitted-alert">
-      <div class="d-flex align-items-center gap-2">
-        <i class="bi bi-check-circle-fill"></i>
-        <div><strong>Application submitted.</strong> We received your request and sent it to review. You can come back to this page anytime to check its status.</div>
-      </div>
+  {% if application %}
+    <div class="alert alert-success" role="alert">
+      <strong>Application received.</strong> You can return to this page to check its status.
     </div>
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div>
-        <h1 class="h3 fw-bold mb-1" id="app-title">Application #LN-1042</h1>
-        <p class="text-secondary mb-0" id="app-subtitle">Submitted on Nov 26, 2026</p>
+        <h1 class="h3 fw-bold mb-1">Application #LN-{{ application.id }}</h1>
+        <p class="text-secondary mb-0">Submitted {{ application.submitted_at | datetime }}</p>
       </div>
-      <span class="badge status-badge text-bg-warning" id="app-status">Pending</span>
+      <span class="badge status-badge {{ application.status | status_class }}">{{ application.status }}</span>
     </div>
 
     <div class="row g-4">
@@ -29,59 +21,100 @@
             <h2 class="h6 fw-bold mb-0">Progress</h2>
           </div>
           <div class="card-body">
-            <ol class="timeline" id="timeline">
+            <ol class="timeline">
               <li class="done">
                 <span class="dot"><i class="bi bi-check-lg"></i></span>
                 <p class="fw-semibold mb-0">Application submitted</p>
-                <p class="small text-secondary mb-0">Nov 26, 2026 at 10:42 AM</p>
+                <p class="small text-secondary mb-0">{{ application.submitted_at | datetime }}</p>
               </li>
-              <li class="current">
-                <span class="dot"><i class="bi bi-hourglass-split"></i></span>
+              <li class="{% if application.status == 'Pending' %}current{% else %}done{% endif %}">
+                <span class="dot">
+                  {% if application.status == "Pending" %}
+                    <i class="bi bi-hourglass-split"></i>
+                  {% else %}
+                    <i class="bi bi-check-lg"></i>
+                  {% endif %}
+                </span>
                 <p class="fw-semibold mb-0">Admin review</p>
-                <p class="small text-secondary mb-0">An administrator is checking your details. You don't need to do anything right now. We'll show the decision here as soon as it's made.</p>
+                <p class="small text-secondary mb-0">
+                  {% if application.status == "Pending" %}
+                    Your application is waiting for an administrator to review it.
+                  {% else %}
+                    Reviewed {{ application.decided_at | datetime }}.
+                  {% endif %}
+                </p>
               </li>
-              <li>
-                <span class="dot"><i class="bi bi-flag"></i></span>
+              <li class="{% if application.status != 'Pending' %}current{% endif %}">
+                <span class="dot">
+                  {% if application.status == "Approved" %}
+                    <i class="bi bi-check-lg"></i>
+                  {% elif application.status == "Rejected" %}
+                    <i class="bi bi-x-lg"></i>
+                  {% else %}
+                    <i class="bi bi-flag"></i>
+                  {% endif %}
+                </span>
                 <p class="fw-semibold mb-0">Decision</p>
-                <p class="small text-secondary mb-0">You'll see here if your loan was approved or rejected, with the next steps.</p>
+                <p class="small text-secondary mb-0">
+                  {% if application.status == "Pending" %}
+                    The decision will appear here after review.
+                  {% elif application.status == "Approved" %}
+                    Your loan was approved.
+                  {% else %}
+                    Your application was not approved.
+                  {% endif %}
+                </p>
               </li>
             </ol>
           </div>
         </div>
       </div>
+
       <div class="col-lg-5">
         <div class="card h-100">
           <div class="card-header bg-white py-3">
             <h2 class="h6 fw-bold mb-0">Request summary</h2>
           </div>
           <ul class="list-group list-group-flush">
-            <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Amount</span><strong id="sum-amount">$5,000.00</strong></li>
-            <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Term</span><strong id="sum-term">12 months</strong></li>
-            <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Purpose</span><strong id="sum-purpose">Debt consolidation</strong></li>
-            <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Est. monthly payment</span><strong id="sum-payment">$444.24</strong></li>
-            <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Status</span><span class="badge status-badge text-bg-warning" id="sum-status">Pending</span></li>
+            <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Amount</span><strong>{{ application.amount | money(2) }}</strong></li>
+            <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Term</span><strong>{{ application.term_months }} months</strong></li>
+            <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Purpose</span><strong>{{ application.purpose }}</strong></li>
+            <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Est. monthly payment</span><strong>{{ estimate.monthly | money(2) }}</strong></li>
+            <li class="list-group-item d-flex justify-content-between"><span class="text-secondary">Status</span><span class="badge status-badge {{ application.status | status_class }}">{{ application.status }}</span></li>
           </ul>
         </div>
       </div>
     </div>
 
-    <h2 class="h5 fw-bold mt-5 mb-3" id="outcome-heading">Possible decisions</h2>
-    <p class="text-secondary" id="outcome-intro">Preview of how the decision will look once an admin reviews the application.</p>
-    <div class="row g-4">
-      <div class="col-md-6" id="outcome-approved">
-        <div class="alert alert-success h-100 mb-0" role="alert">
-          <h3 class="h6 fw-bold"><i class="bi bi-check-circle-fill me-1"></i>Your loan was approved</h3>
-          <p class="mb-2" id="outcome-approved-lead">Congratulations! Your loan of $5,000.00 was approved.</p>
-          <p class="small mb-0" id="outcome-approved-next"><strong>Next step:</strong> you'll receive the funds and see the loan in <a href="{{ url_for('client.loans') }}" class="alert-link">My loans</a>. Your first payment of $444.24 is due 30 days later.</p>
-        </div>
+    {% if application.note %}
+      <div class="alert alert-secondary mt-4" role="status">
+        <h2 class="h6 fw-bold">Note from the administrator</h2>
+        <p class="mb-0">{{ application.note }}</p>
       </div>
-      <div class="col-md-6" id="outcome-rejected">
-        <div class="alert alert-danger h-100 mb-0" role="alert">
-          <h3 class="h6 fw-bold"><i class="bi bi-x-circle-fill me-1"></i>Your loan was not approved</h3>
-          <p class="mb-2" id="outcome-rejected-lead">Your current debt is too high compared to your income for this amount.</p>
-          <p class="small mb-0" id="outcome-rejected-next"><strong>Next step:</strong> try a smaller amount or a longer term, or apply again in 30 days.</p>
-        </div>
+    {% endif %}
+
+    {% if application.status == "Approved" %}
+      <div class="alert alert-success mt-4" role="status">
+        Your approved loan is available in <a href="{{ url_for('client.loans') }}" class="alert-link">My loans</a>.
       </div>
+    {% elif application.status == "Rejected" %}
+      <div class="alert alert-danger mt-4" role="status">
+        This application was not approved. You may submit a new application if your circumstances change.
+      </div>
+    {% else %}
+      <div class="alert alert-info mt-4" role="status">
+        Your application is under review. You do not need to submit it again.
+      </div>
+    {% endif %}
+
+    {% if application.status != "Pending" %}
+      <a href="{{ url_for('applications.apply') }}" class="btn btn-primary">Start a new application</a>
+    {% endif %}
+  {% else %}
+    <div class="text-center py-5">
+      <h1 class="h3 fw-bold mb-2">No application yet</h1>
+      <p class="text-secondary mb-4">When you submit a loan request, its status will appear here.</p>
+      <a href="{{ url_for('applications.apply') }}" class="btn btn-primary">Apply for a loan</a>
     </div>
-    </div>
+  {% endif %}
 {% endblock %}
