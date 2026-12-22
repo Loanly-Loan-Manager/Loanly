@@ -1,143 +1,132 @@
 # LOANLY
 
-LOANLY is a simple, all-in-one web app that takes the math out of managing your money. Clients can see how much they owe, which lenders or companies they owe, and where their income goes without losing time to manual calculations—while admins get a centralized portal to review, approve, or reject loan requests and monitor lending activity.
+LOANLY is a loan-management web app built with Flask, Jinja templates, and SQLite. Clients can manage their finances and apply for loans; administrators can review applications and manage borrowers.
 
----
+## Features
+
+### Clients
+
+- View a dashboard with personal loan, income, and expense information.
+- Track loans and application statuses.
+- Record income and expenses.
+- Review a repayment estimate before submitting a loan application.
+- Check application status, including administrator decisions and notes.
+- View profile details and request account deletion.
+- Confirm immediate account deletion by entering `Yes i want to delete my account`. Accounts with active or approved loans, or pending applications, go to the administrator for review. Approved requests anonymize personal details and disable login while retaining financial history.
+
+### Administrators
+
+- Review loan applications and approve or reject them with a note.
+- View borrower information and lending activity.
+- Review account-deletion requests.
+
+## Improvements over the earlier frontend
+
+- Replaced demo-only client pages with user-specific records stored in SQLite.
+- Added server-side validation and database persistence for loan applications, with ownership checks on status pages.
+- Added safer account deletion: confirmation is required, pending financial activity needs administrator review, and approved requests retain anonymized financial history.
 
 ## Screenshots
 
 ### Landing page
-![Landing page](docs/screenshots/landing.png)
 
-### Client
+![LOANLY landing page](docs/screenshots/landing.png)
+
+### Client pages
+
 | Dashboard | Apply for a loan |
 |---|---|
 | ![Client dashboard](docs/screenshots/dashboard.png) | ![Loan application form](docs/screenshots/apply.png) |
-| **Application status** | **My loans** |
-| ![Application status](docs/screenshots/application-status.png) | ![My loans](docs/screenshots/loans.png) |
 
-### Admin
-| Application queue | Review an application |
+| Application status | My loans |
 |---|---|
-| ![Admin overview and application queue](docs/screenshots/admin-overview.png) | ![Admin application review](docs/screenshots/admin-review.png) |
+| ![Application status](docs/screenshots/application-status.png) | ![Client loans](docs/screenshots/loans.png) |
 
-### Mobile
-<p>
-  <img src="docs/screenshots/mobile-landing.png" alt="Landing page on mobile" width="260" />
-  <img src="docs/screenshots/mobile-dashboard.png" alt="Client dashboard on mobile" width="260" />
-</p>
+### Admin pages
 
-More screenshots in [`docs/screenshots`](docs/screenshots).
-
----
-
-## Features
-
-### For Clients
-* **Financial Overview:** View total active debt, monthly income, monthly expenses, and remaining balance at a glance.
-* **Loan & Lender Tracking:** Keep track of active and requested loans, including lender names, amounts, interest rates, and live status updates (`Pending`, `Approved`, `Rejected`).
-* **Income & Expense Log:** Record income and spending categories so cash flow is calculated automatically without spreadsheets.
-* **Loan Calculator & Application:** Estimate repayments clearly before applying, submit loan requests with confirmation feedback, and track review progress.
-
-### For Admins
-* **Application Queue:** View submitted loan requests alongside applicant details, income, and existing debt.
-* **One-Click Decisions:** Approve or reject applications with clear saved-status feedback that automatically updates the client's view.
-* **Portfolio Overview:** Monitor total loan requests, approved volume, and active borrower records.
-
----
-
-## User Journey
-
-1. **Awareness:** Visit the homepage to learn what LOANLY offers and click **Get Started**.
-2. **Consideration:** Review the application steps and required details in plain language.
-3. **Registration:** Create an account or log in through a clean, validated form.
-4. **Loan Calculation:** Enter loan amounts and repayment terms to view a clear repayment estimate.
-5. **Application:** Complete and submit the loan request with instant submission confirmation.
-6. **Admin Review:** Track the application's `Pending` status while an administrator reviews the details.
-7. **Decision:** View the final `Approved` or `Rejected` decision along with clear next steps.
-
----
-
-## UX Research
-
-The interface is based on the UX maps for the project: user journey map, personas and emotional journey map.
-
-📄 **Full document:** [Loan_Manager_UX_Maps.pdf](docs/ux/Loan_Manager_UX_Maps.pdf)
-| User journey map | Emotional journey map |
+| Application queue | Application review |
 |---|---|
-| ![User journey map](docs/ux/1-user-journey-map.png) | ![Emotional journey map](docs/ux/4-emotional-journey-map.png) |
-| **Persona: applicant (Alex Johnson)** | **Persona: administrator (Morgan Lee)** |
-| ![Applicant persona](docs/ux/2-persona-applicant.png) | ![Administrator persona](docs/ux/3-persona-admin.png) |
+| ![Admin application queue](docs/screenshots/admin-overview.png) | ![Admin application review](docs/screenshots/admin-review.png) |
 
-> **Main insight:** the hardest moment for the applicant is waiting while the admin reviews the request. The app shows a visible `Pending` status and explains what happens next, without promising a decision time.
+More screenshots are in [`docs/screenshots`](docs/screenshots).
 
----
+## Technology
 
-## How to Use It
+- Python 3.10+
+- Flask with server-rendered Jinja templates
+- SQLite
+- HTML, CSS, JavaScript, Bootstrap 5, and Bootstrap Icons
+- pytest
 
-### Clients
-1. Open the application link <https://loanly-frontend-xi.vercel.app>.
-2. Sign up for a new account or log in to an existing one.
-3. Enter your income, expenses, and loan details—LOANLY handles all calculations and tracks your application statuses automatically.
+## Run locally
 
-### Admins
-1. Log in using an authorized admin account.
-2. Open the admin portal to inspect incoming loan applications and borrower profiles.
-3. Click **Approve** or **Reject** to record a decision and update the client's status immediately.
+From the project directory, create and activate a virtual environment.
 
----
+**Windows PowerShell**
 
-## Tech Stack
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-* **Backend:** Python, [Flask](https://flask.palletsprojects.com/) (monolithic app with Jinja templates)
-* **Database:** SQLite
-* **Frontend:** HTML, CSS, JavaScript, [Bootstrap 5](https://getbootstrap.com/) and [Bootstrap Icons](https://icons.getbootstrap.com/) (via CDN)
-* **Tests:** pytest
-
----
-
-## Running Locally
-
-Requires Python 3.10+.
+**Git Bash, macOS, or Linux**
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows (Git Bash): source .venv/Scripts/activate
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Then install dependencies and start Flask:
+
+```bash
+python -m pip install -r requirements.txt
 flask --app loanly run --debug
 ```
 
-Open http://127.0.0.1:5000. The SQLite database is created on the first run with demo data:
+Open <http://127.0.0.1:5000>. On first run, LOANLY creates its SQLite database at `instance/loanly.sqlite` and loads demo data.
 
-| Account | Email | Password |
+| Role | Email | Password |
 |---|---|---|
-| Client | alex.johnson@example.com | loanly123 |
-| Admin | morgan.lee@example.com | loanly123 |
+| Client | `alex.johnson@example.com` | `loanly123` |
+| Admin | `morgan.lee@example.com` | `loanly123` |
 
-Reset the data with `flask --app loanly init-db` and run the tests with `pytest`.
+These are local demo credentials only; do not use them in a production deployment.
 
-More details for developers: [docs/BACKEND.md](docs/BACKEND.md).
+## Tests and database
 
----
+Run the test suite from the project directory:
 
-## Project Structure
-
+```bash
+pytest
 ```
+
+To recreate the database and reload demo data:
+
+```bash
+flask --app loanly init-db
+```
+
+**This command deletes the existing database contents.**
+
+## Deployment
+
+This repository does not currently contain a production deployment configuration for the Flask application. The earlier Vercel frontend is not a deployment of this Flask/SQLite backend. Deploy the Flask app to a Python-capable host and configure a strong `SECRET_KEY` and persistent storage for `DATABASE_PATH`; SQLite data can be lost on hosts with ephemeral filesystems.
+
+## Project structure
+
+```text
 loanly/
-├── __init__.py          # App factory: config, database, blueprints
-├── schema.sql           # SQLite tables
-├── db.py                # Database connection + `flask init-db`
-├── seed.py              # Demo data (personas Alex Johnson and Morgan Lee)
-├── decorators.py        # Logged-in user, @client_required, @admin_required
-├── finance.py           # Loan quote and form choices
-├── filters.py           # Jinja filters: money, dates, status colors
-├── main.py              # Landing page
-├── auth.py              # Log in, log out, register
-├── client.py            # Dashboard, my loans, income & expenses
-├── applications.py      # Apply, review, application status
-├── admin.py             # Admin overview, application review, borrowers
-├── templates/           # Jinja templates (layouts/, auth/, client/, applications/, admin/)
-└── static/              # CSS, JavaScript and images
-tests/                   # pytest tests
-docs/                    # Backend guide, screenshots and UX maps
+  admin.py          Admin overview, application decisions, borrowers
+  applications.py   Loan application form, review, submission, and status
+  auth.py           Login, registration, and password reset
+  client.py         Client dashboard, loans, finances, and profile
+  db.py             SQLite connection and database commands
+  finance.py        Loan calculations and form choices
+  schema.sql        Database schema
+  templates/        Jinja pages and layouts
+  static/           CSS, JavaScript, and static assets
+tests/              pytest test suite
+docs/               Backend guide, screenshots, and UX research
 ```
+
+For database conventions and team workflow, see [the backend guide](docs/BACKEND.md). The UX research is in [the UX maps](docs/ux/Loan_Manager_UX_Maps.pdf).
