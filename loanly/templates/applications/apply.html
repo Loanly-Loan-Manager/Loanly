@@ -8,7 +8,9 @@
       </div>
     </div>
 
-    <form id="apply-form" action="#" method="post" class="row g-4" novalidate>
+    <form id="apply-form" action="{{ url_for('applications.apply') }}" method="post"
+          class="row g-4" data-annual-rate="{{ annual_rate }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
       <div class="col-lg-8">
         <div class="card mb-4">
           <div class="card-header bg-white py-3">
@@ -19,34 +21,35 @@
               <label for="loan-amount" class="form-label">Loan amount</label>
               <div class="input-group">
                 <span class="input-group-text">$</span>
-                <input type="number" class="form-control" id="loan-amount" name="amount" min="500" max="50000" step="100" value="5000" aria-describedby="amount-help" required />
+                <input type="number" class="form-control{% if errors.get('amount') %} is-invalid{% endif %}"
+                       id="loan-amount" name="amount" min="{{ min_loan }}" max="{{ max_loan }}"
+                       step="0.01" value="{{ form.amount }}" aria-describedby="amount-help amount-error" required />
                 <div class="invalid-feedback">Enter an amount between $500 and $50,000.</div>
               </div>
               <div id="amount-help" class="form-text">From $500 to $50,000.</div>
+              {% if errors.get('amount') %}<div id="amount-error" class="text-danger small">{{ errors.amount }}</div>{% endif %}
             </div>
             <div class="col-md-6">
               <label for="term" class="form-label">Repayment term</label>
-              <select class="form-select" id="term" name="term_months" aria-describedby="term-help" required>
-                <option value="6">6 months</option>
-                <option value="12" selected>12 months</option>
-                <option value="24">24 months</option>
-                <option value="36">36 months</option>
-                <option value="48">48 months</option>
+              <select class="form-select{% if errors.get('term_months') %} is-invalid{% endif %}"
+                      id="term" name="term_months" aria-describedby="term-help" required>
+                {% for term in terms %}
+                <option value="{{ term }}"{% if form.term_months|string == term|string %} selected{% endif %}>{{ term }} months</option>
+                {% endfor %}
               </select>
               <div id="term-help" class="form-text">A longer term means a lower monthly payment, but more interest in total.</div>
+              {% if errors.get('term_months') %}<div class="text-danger small">{{ errors.term_months }}</div>{% endif %}
             </div>
             <div class="col-12">
               <label for="purpose" class="form-label">What is the loan for?</label>
-              <select class="form-select" id="purpose" name="purpose" required>
-                <option value="" selected disabled>Choose a purpose</option>
-                <option>Debt consolidation</option>
-                <option>Home improvement</option>
-                <option>Car</option>
-                <option>Education</option>
-                <option>Medical</option>
-                <option>Other</option>
+              <select class="form-select{% if errors.get('purpose') %} is-invalid{% endif %}"
+                      id="purpose" name="purpose" required>
+                <option value=""{% if not form.purpose %} selected{% endif %} disabled>Choose a purpose</option>
+                {% for purpose in purposes %}
+                <option value="{{ purpose }}"{% if form.purpose == purpose %} selected{% endif %}>{{ purpose }}</option>
+                {% endfor %}
               </select>
-              <div class="invalid-feedback">Choose what the loan is for.</div>
+              {% if errors.get('purpose') %}<div class="text-danger small">{{ errors.purpose }}</div>{% endif %}
             </div>
           </div>
         </div>
@@ -58,42 +61,61 @@
           <div class="card-body row g-3">
             <div class="col-md-6">
               <label for="employment" class="form-label">Employment status</label>
-              <select class="form-select" id="employment" name="employment_status" required>
+              <select class="form-select{% if errors.get('employment_status') %} is-invalid{% endif %}"
+                      id="employment" name="employment_status" required>
                 <option value="" selected disabled>Choose one</option>
-                <option>Employed full time</option>
-                <option>Employed part time</option>
-                <option>Self-employed</option>
-                <option>Student</option>
-                <option>Unemployed</option>
+                {% for employment_status in employment_statuses %}
+                <option value="{{ employment_status }}"{% if form.employment_status == employment_status %} selected{% endif %}>{{ employment_status }}</option>
+                {% endfor %}
               </select>
-              <div class="invalid-feedback">Choose your employment status.</div>
+              {% if errors.get('employment_status') %}<div class="text-danger small">{{ errors.employment_status }}</div>{% endif %}
             </div>
             <div class="col-md-6">
               <label for="employer" class="form-label">Employer <span class="text-secondary">(optional)</span></label>
-              <input type="text" class="form-control" id="employer" name="employer" />
+              <input type="text" class="form-control{% if errors.get('employer') %} is-invalid{% endif %}"
+                     id="employer" name="employer" maxlength="120" value="{{ form.employer }}" />
+              {% if errors.get('employer') %}<div class="text-danger small">{{ errors.employer }}</div>{% endif %}
             </div>
             <div class="col-md-6">
               <label for="monthly-income" class="form-label">Monthly income</label>
               <div class="input-group">
                 <span class="input-group-text">$</span>
-                <input type="number" class="form-control" id="monthly-income" name="monthly_income" min="0" value="4800" aria-describedby="income-help" required />
-                <div class="invalid-feedback">Enter your monthly income.</div>
+                <input type="number" class="form-control{% if errors.get('monthly_income') %} is-invalid{% endif %}"
+                       id="monthly-income" name="monthly_income" min="0" step="0.01"
+                       value="{{ form.monthly_income }}" aria-describedby="income-help" required />
               </div>
               <div id="income-help" class="form-text">What you earn each month before taxes.</div>
+              {% if errors.get('monthly_income') %}<div class="text-danger small">{{ errors.monthly_income }}</div>{% endif %}
             </div>
             <div class="col-md-6">
               <label for="existing-debt" class="form-label">Existing debt</label>
               <div class="input-group">
                 <span class="input-group-text">$</span>
-                <input type="number" class="form-control" id="existing-debt" name="existing_debt" min="0" value="10150" required />
+                <input type="number" class="form-control{% if errors.get('existing_debt') %} is-invalid{% endif %}"
+                       id="existing-debt" name="existing_debt" min="0" step="0.01"
+                       value="{{ form.existing_debt }}" required />
               </div>
               <div class="form-text">Pre-filled from your loans. Update it if something changed.</div>
+              {% if errors.get('existing_debt') %}<div class="text-danger small">{{ errors.existing_debt }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="monthly-expenses" class="form-label">Monthly expenses</label>
+              <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input type="number" class="form-control{% if errors.get('monthly_expenses') %} is-invalid{% endif %}"
+                       id="monthly-expenses" name="monthly_expenses" min="0" step="0.01"
+                       value="{{ form.monthly_expenses }}" required />
+              </div>
+              <div class="form-text">Pre-filled from this month's recorded expenses.</div>
+              {% if errors.get('monthly_expenses') %}<div class="text-danger small">{{ errors.monthly_expenses }}</div>{% endif %}
             </div>
             <div class="col-12">
               <div class="form-check">
-                <input class="form-check-input" type="checkbox" id="confirm-info" name="confirm_info" required />
+                <input class="form-check-input{% if errors.get('confirm_info') %} is-invalid{% endif %}"
+                       type="checkbox" id="confirm-info" name="confirm_info" required
+                       {% if form.confirm_info %}checked{% endif %} />
                 <label class="form-check-label" for="confirm-info">I confirm this information is accurate</label>
-            <div class="invalid-feedback">Please confirm your information before continuing.</div>
+                {% if errors.get('confirm_info') %}<div class="text-danger small">{{ errors.confirm_info }}</div>{% endif %}
               </div>
             </div>
           </div>
@@ -104,16 +126,16 @@
         <div class="card bg-primary text-white border-0 sticky-lg-top" style="top: 1.5rem">
           <div class="card-body p-4">
             <p class="mb-1 opacity-75">Estimated monthly payment</p>
-            <p class="display-6 fw-bold mb-1" id="estimate-monthly">$444.24</p>
-            <p class="small opacity-75 mb-4">Based on a 12% annual rate. Final terms are confirmed after review.</p>
+            <p class="display-6 fw-bold mb-1" id="estimate-monthly">{{ estimate.monthly | money(2) }}</p>
+            <p class="small opacity-75 mb-4">Based on a {{ annual_rate }}% annual rate. Final terms are confirmed after review.</p>
             <div class="d-flex justify-content-between py-2 border-top border-white border-opacity-25">
-              <span>Loan amount</span><strong id="estimate-amount">$5,000.00</strong>
+              <span>Loan amount</span><strong id="estimate-amount">{{ (form.amount or 0) | float | money(2) }}</strong>
             </div>
             <div class="d-flex justify-content-between py-2 border-top border-white border-opacity-25">
-              <span>Total interest</span><strong id="estimate-interest">$330.93</strong>
+              <span>Total interest</span><strong id="estimate-interest">{{ estimate.interest | money(2) }}</strong>
             </div>
             <div class="d-flex justify-content-between py-2 border-top border-white border-opacity-25 mb-4">
-              <span>Total to pay</span><strong id="estimate-total">$5,330.93</strong>
+              <span>Total to pay</span><strong id="estimate-total">{{ estimate.total | money(2) }}</strong>
             </div>
             <button type="submit" class="btn btn-light w-100 fw-semibold">Continue to review</button>
             <p class="small opacity-75 text-center mt-3 mb-0">You can check everything before sending.</p>
@@ -121,4 +143,27 @@
         </div>
       </div>
     </form>
+    <script>
+      (() => {
+        const form = document.getElementById("apply-form");
+        const amountInput = document.getElementById("loan-amount");
+        const termInput = document.getElementById("term");
+        const rate = Number(form.dataset.annualRate) / 100 / 12;
+        const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+        function updateEstimate() {
+          const amount = Number(amountInput.value) || 0;
+          const months = Number(termInput.value) || 0;
+          const monthly = months ? amount * rate / (1 - Math.pow(1 + rate, -months)) : 0;
+          const total = monthly * months;
+          document.getElementById("estimate-monthly").textContent = money.format(monthly);
+          document.getElementById("estimate-amount").textContent = money.format(amount);
+          document.getElementById("estimate-interest").textContent = money.format(Math.max(total - amount, 0));
+          document.getElementById("estimate-total").textContent = money.format(total);
+        }
+
+        amountInput.addEventListener("input", updateEstimate);
+        termInput.addEventListener("change", updateEstimate);
+      })();
+    </script>
 {% endblock %}

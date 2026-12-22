@@ -38,12 +38,12 @@ Each block has its **own Python file** and **own templates folder**, so we don't
 | 1. Base | `__init__.py`, `db.py`, `schema.sql`, `seed.py`, `decorators.py`, `filters.py`, `finance.py` | `base.html`, `layouts/` | ✅ Done |
 | 2. Auth | `loanly/auth.py` | `templates/auth/` | Login + logout done, **register TODO** |
 | 3. Client pages | `loanly/client.py` | `templates/client/` | TODO |
-| 4. Loan applications | `loanly/applications.py` | `templates/applications/` | TODO |
+| 4. Loan applications | `loanly/applications.py` | `templates/applications/` | ✅ Done: validated apply, review, submit and status flow |
 | 5. Admin | `loanly/admin.py` | `templates/admin/` | TODO |
-| 6. Tests | `tests/` | – | 16 base tests done, add tests for your block |
+| 6. Tests | `tests/` | – | Application workflow tests added; run `pytest` before PR |
 | 7. Deploy + README | `requirements.txt`, `README.md` | – | TODO |
 
-Every route already exists and shows the demo HTML. **Your job: replace the fixed demo values in your templates with data from the database.** Each function has a `TODO` docstring that says what to do.
+Routes still marked TODO are unfinished. The loan application flow validates submissions, stores pending applications, and displays current decisions to the applicant.
 
 Need to change a shared file (`base.html`, `layouts/app.html`, `schema.sql`, `__init__.py`)? Ask in the group first.
 
