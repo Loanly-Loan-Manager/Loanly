@@ -43,16 +43,16 @@ def _validate_csrf():
 def _default_form():
     db = get_db()
     existing_debt = db.execute(
-        "SELECT COALESCE(SUM(balance), 0) FROM loans"
+        "SELECT COALESCE(SUM(balance), 0) AS total FROM loans"
         " WHERE user_id = ? AND status IN ('Active', 'Approved')",
         (g.user["id"],),
-    ).fetchone()[0]
+    ).fetchone()["total"]
     month_start = date.today().replace(day=1).isoformat()
     monthly_expenses = db.execute(
-        "SELECT COALESCE(SUM(amount), 0) FROM transactions"
+        "SELECT COALESCE(SUM(amount), 0) AS total FROM transactions"
         " WHERE user_id = ? AND type = 'expense' AND date >= ?",
         (g.user["id"], month_start),
-    ).fetchone()[0]
+    ).fetchone()["total"]
     employment_status = g.user["employment_status"]
     if employment_status not in EMPLOYMENT_STATUSES:
         employment_status = ""
@@ -213,7 +213,7 @@ def review():
             "INSERT INTO applications"
             " (user_id, amount, term_months, purpose, rate, employment_status, employer,"
             " monthly_income, existing_debt, monthly_expenses, status, submitted_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?)",
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?) RETURNING id",
             (
                 g.user["id"],
                 float(draft["amount"]),
@@ -228,8 +228,8 @@ def review():
                 datetime.now().replace(microsecond=0).isoformat(),
             ),
         )
+        application_id = cursor.fetchone()["id"]
         db.commit()
-        application_id = cursor.lastrowid
         session.pop(_DRAFT_KEY, None)
         flash("Your loan application has been submitted for review.", "success")
         return redirect(url_for("applications.status", id=application_id))

@@ -12,6 +12,11 @@ def create_app(test_config=None):
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-change-me"),
+        DATABASE_URL=(
+            os.environ.get("DATABASE_URL")
+            or os.environ.get("POSTGRES_URL")
+            or os.environ.get("DATABASE_URL_UNPOOLED")
+        ),
         DATABASE=os.environ.get("DATABASE_PATH", os.path.join(app.instance_path, "loanly.sqlite")),
         SEED_DEMO_DATA=True,
     )

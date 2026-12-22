@@ -75,11 +75,11 @@ def load_demo_data(db, today=None):
     for key, role, first, last, email, employment, employer, income, payment, days in USERS:
         cur = db.execute(
             "INSERT INTO users (role, first_name, last_name, email, password_hash, employment_status,"
-            " employer, monthly_income, payment_status, customer_since) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " employer, monthly_income, payment_status, customer_since) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
             (role, first, last, email, password_hash, employment, employer, income, payment,
              (today - timedelta(days=days)).isoformat()),
         )
-        ids[key] = cur.lastrowid
+        ids[key] = cur.fetchone()["id"]
 
     for app_id, user, amount, term, purpose, debt, expenses, status, note, days_ago, decided in APPLICATIONS:
         person = next(u for u in USERS if u[0] == user)
@@ -112,4 +112,10 @@ def load_demo_data(db, today=None):
             "INSERT INTO transactions (user_id, type, description, category, amount, date)"
             " VALUES (?, ?, ?, ?, ?, ?)",
             (ids["alex"], kind, description, category, amount, when.isoformat()),
+        )
+
+    if getattr(db, "is_postgres", False):
+        db.execute(
+            "SELECT setval(pg_get_serial_sequence('applications', 'id'),"
+            " COALESCE((SELECT MAX(id) FROM applications), 1))"
         )

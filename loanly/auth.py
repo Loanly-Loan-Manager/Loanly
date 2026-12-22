@@ -3,6 +3,7 @@
 import re
 import sqlite3
 
+import psycopg
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from flask import (
     Blueprint,
@@ -157,7 +158,7 @@ def register():
     try:
         cursor = db.execute(
             "INSERT INTO users (role, first_name, last_name, email, password_hash) "
-            "VALUES (?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?) RETURNING id",
             (
                 "client",
                 form["first_name"],
@@ -166,9 +167,10 @@ def register():
                 generate_password_hash(password),
             ),
         )
+        user_id = cursor.fetchone()["id"]
         db.commit()
 
-    except sqlite3.IntegrityError:
+    except (sqlite3.IntegrityError, psycopg.IntegrityError):
         db.rollback()
         errors["email"] = (
             "An account with this email address already exists."
@@ -176,7 +178,7 @@ def register():
         return _render_register(form, errors)
 
     session.clear()
-    session["user_id"] = cursor.lastrowid
+    session["user_id"] = user_id
 
     flash("Your account has been created. Welcome to LOANLY!", "success")
     return redirect(url_for("client.dashboard"))

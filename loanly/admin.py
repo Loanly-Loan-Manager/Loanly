@@ -108,22 +108,22 @@ def overview():
 
     stats = db.execute(
         "SELECT COUNT(*) AS total,"
-        " SUM(submitted_at >= ?) AS this_month,"
-        " SUM(status = 'Pending') AS pending,"
+        " SUM(CASE WHEN submitted_at >= ? THEN 1 ELSE 0 END) AS this_month,"
+        " SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END) AS pending,"
         " MIN(CASE WHEN status = 'Pending' THEN submitted_at END) AS oldest_pending,"
-        " SUM(status = 'Approved') AS approved,"
+        " SUM(CASE WHEN status = 'Approved' THEN 1 ELSE 0 END) AS approved,"
         " COALESCE(SUM(CASE WHEN status = 'Approved' THEN amount END), 0) AS approved_volume"
         " FROM applications",
         (month_start,),
     ).fetchone()
     borrowers = db.execute(
-        "SELECT COUNT(DISTINCT l.user_id) FROM loans l JOIN users u ON u.id = l.user_id"
+        "SELECT COUNT(DISTINCT l.user_id) AS count FROM loans l JOIN users u ON u.id = l.user_id"
         " WHERE l.status = 'Active' AND u.is_deleted = 0"
-    ).fetchone()[0]
+    ).fetchone()["count"]
     new_clients = db.execute(
-        "SELECT COUNT(*) FROM users WHERE role = 'client' AND is_deleted = 0"
+        "SELECT COUNT(*) AS count FROM users WHERE role = 'client' AND is_deleted = 0"
         " AND customer_since >= ?", (month_start,)
-    ).fetchone()[0]
+    ).fetchone()["count"]
 
     oldest_days = None
     if stats["oldest_pending"]:

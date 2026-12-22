@@ -142,7 +142,7 @@ These are local demo credentials only; do not use them in a production deploymen
 
 ## Tests and database
 
-The assignment requires at least five pytest unit tests. This is mandatory for Python Pathway students and optional, but encouraged, for everyone else. The current suite has 55 tests covering finance, authentication, access control, client pages, account deletion, and loan applications.
+The assignment requires at least five pytest unit tests. This is mandatory for Python Pathway students and optional, but encouraged, for everyone else. The current suite has 56 tests covering finance, authentication, access control, client pages, account deletion, loan applications, and database behavior.
 
 Run the test suite from the project directory:
 
@@ -160,13 +160,16 @@ flask --app loanly init-db
 
 ## Deployment
 
-The Flask app can run on Vercel through the root `app.py` entrypoint. This setup uses SQLite at `/tmp/loanly.sqlite` for demo use.
+The Flask app runs on Vercel through the root `app.py` entrypoint and uses managed PostgreSQL for shared, persistent data.
 
 1. Import the repository into Vercel and use its Python/Flask framework detection.
-2. In the Vercel project settings, add a strong `SECRET_KEY` environment variable for Production and Preview deployments.
-3. Deploy the project. Vercel installs the dependencies from `requirements.txt`.
+2. Add a PostgreSQL database to the Vercel project through the Neon Marketplace integration. Ensure it supplies `DATABASE_URL` for the deployment environments you use.
+3. Set a strong `SECRET_KEY` environment variable for Production and Preview deployments.
+4. Deploy the project. Vercel installs dependencies from `requirements.txt`; the app creates the schema on the first deployment and loads demo data.
 
-**Demo limitation:** Vercel's serverless filesystem is temporary and may be isolated between function instances. SQLite records can disappear after a restart or deployment, and different instances may not see the same records. Use demo data only; do not store real accounts or financial information. For durable production data, move to a managed database such as PostgreSQL.
+The local development default remains SQLite at `instance/loanly.sqlite`. Set `DATABASE_URL` when running locally to use PostgreSQL instead. The Vercel deployment requires `DATABASE_URL` and fails at startup if it is missing; it does not fall back to ephemeral SQLite.
+
+The old Vercel `/tmp` SQLite data is not copied into Neon. A new Neon database starts with the demo accounts; recreate any accounts or data you need to keep.
 
 ## Project structure
 

@@ -270,7 +270,12 @@ def test_existing_database_is_migrated_without_resetting_users(tmp_path):
     connection.close()
 
     app = create_app(
-        {"TESTING": True, "DATABASE": str(database), "SECRET_KEY": "test"}
+        {
+            "TESTING": True,
+            "DATABASE": str(database),
+            "DATABASE_URL": None,
+            "SECRET_KEY": "test",
+        }
     )
     with app.app_context():
         db = get_db()

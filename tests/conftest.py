@@ -15,7 +15,12 @@ from loanly.seed import DEMO_PASSWORD
 
 @pytest.fixture
 def app(tmp_path):
-    app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "test.sqlite"), "SECRET_KEY": "test"})
+    app = create_app({
+        "TESTING": True,
+        "DATABASE": str(tmp_path / "test.sqlite"),
+        "DATABASE_URL": None,
+        "SECRET_KEY": "test",
+    })
     yield app
 
 

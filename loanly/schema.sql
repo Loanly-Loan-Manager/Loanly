@@ -15,7 +15,7 @@ CREATE TABLE users (
   employer TEXT NOT NULL DEFAULT '',
   monthly_income REAL NOT NULL DEFAULT 0,
   payment_status TEXT NOT NULL DEFAULT 'up_to_date' CHECK (payment_status IN ('up_to_date', 'late')),
-  customer_since TEXT NOT NULL DEFAULT (date('now')),
+  customer_since TEXT NOT NULL DEFAULT CURRENT_DATE,
   is_deleted INTEGER NOT NULL DEFAULT 0 CHECK (is_deleted IN (0, 1))
 );
 
