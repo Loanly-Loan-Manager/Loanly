@@ -37,13 +37,13 @@ Each block has its **own Python file** and **own templates folder**, so we don't
 |---|---|---|---|
 | 1. Base | `__init__.py`, `db.py`, `schema.sql`, `seed.py`, `decorators.py`, `filters.py`, `finance.py` | `base.html`, `layouts/` | ✅ Done |
 | 2. Auth | `loanly/auth.py` | `templates/auth/` | Login + logout done, **register TODO** |
-| 3. Client pages | `loanly/client.py` | `templates/client/` | TODO |
+| 3. Client pages | `loanly/client.py` | `templates/client/` | ✅ Done: dashboard, loans, income/expenses, profile and account deletion |
 | 4. Loan applications | `loanly/applications.py` | `templates/applications/` | TODO |
-| 5. Admin | `loanly/admin.py` | `templates/admin/` | TODO |
-| 6. Tests | `tests/` | – | 16 base tests done, add tests for your block |
+| 5. Admin | `loanly/admin.py` | `templates/admin/` | Admin decisions and account deletion review queue implemented |
+| 6. Tests | `tests/` | – | Client and account-deletion tests added; run `pytest` before PR |
 | 7. Deploy + README | `requirements.txt`, `README.md` | – | TODO |
 
-Every route already exists and shows the demo HTML. **Your job: replace the fixed demo values in your templates with data from the database.** Each function has a `TODO` docstring that says what to do.
+Routes still marked TODO are unfinished. Completed client pages load records from SQLite and scope them to the logged-in user.
 
 Need to change a shared file (`base.html`, `layouts/app.html`, `schema.sql`, `__init__.py`)? Ask in the group first.
 
@@ -75,10 +75,15 @@ Always use `?` placeholders, never f-strings, in SQL (prevents SQL injection). R
 
 | Table | Main columns |
 |---|---|
-| `users` | id, role (`client`/`admin`), first_name, last_name, email, password_hash, employment_status, employer, monthly_income, payment_status (`up_to_date`/`late`), customer_since |
+| `users` | id, role (`client`/`admin`), first_name, last_name, email, password_hash, employment_status, employer, monthly_income, payment_status (`up_to_date`/`late`), customer_since, is_deleted |
 | `loans` | id, user_id, lender, amount, rate, term_months, balance, status (`Active`/`Approved`/`Paid off`/`Rejected`), application_id |
 | `applications` | id (shown as `LN-1042`), user_id, amount, term_months, purpose, rate, employment_status, employer, monthly_income, existing_debt, monthly_expenses, status (`Pending`/`Approved`/`Rejected`), note, submitted_at, decided_at, decided_by |
 | `transactions` | id, user_id, type (`income`/`expense`), description, category, amount, date (`YYYY-MM-DD`) |
+| `account_deletion_requests` | id, user_id, status (`Pending`/`Approved`/`Rejected`), created_at, reviewed_at, reviewed_by, admin_note |
+
+### Account deletion
+
+Clients open a confirmation dialog and enter the exact phrase `Yes i want to delete my account`. Accounts with an `Active` or `Approved` loan, or a `Pending` application, are sent to the admin deletion queue. Approval anonymizes personal and employment details, disables login, and retains financial history; rejection keeps the account and displays the admin's note on the profile. Accounts without those blockers are deleted immediately along with their linked records. Existing databases receive the new deletion schema on startup without being reset.
 
 ### Logged-in user and permissions (`loanly/decorators.py`)
 
