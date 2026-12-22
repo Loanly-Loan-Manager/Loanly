@@ -160,7 +160,13 @@ flask --app loanly init-db
 
 ## Deployment
 
-This repository does not currently contain a production deployment configuration for the Flask application. The earlier Vercel frontend is not a deployment of this Flask/SQLite backend. Deploy the Flask app to a Python-capable host and configure a strong `SECRET_KEY` and persistent storage for `DATABASE_PATH`; SQLite data can be lost on hosts with ephemeral filesystems.
+The Flask app can run on Vercel through the root `app.py` entrypoint. This setup uses SQLite at `/tmp/loanly.sqlite` for demo use.
+
+1. Import the repository into Vercel and use its Python/Flask framework detection.
+2. In the Vercel project settings, add a strong `SECRET_KEY` environment variable for Production and Preview deployments.
+3. Deploy the project. Vercel installs the dependencies from `requirements.txt`.
+
+**Demo limitation:** Vercel's serverless filesystem is temporary and may be isolated between function instances. SQLite records can disappear after a restart or deployment, and different instances may not see the same records. Use demo data only; do not store real accounts or financial information. For durable production data, move to a managed database such as PostgreSQL.
 
 ## Project structure
 
