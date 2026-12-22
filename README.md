@@ -22,9 +22,9 @@ LOANLY is a loan-management web app built with Flask, Jinja templates, and SQLit
 
 ## Improvements over the earlier frontend
 
-- Replaced demo-only client pages with user-specific records stored in SQLite.
-- Added server-side validation and database persistence for loan applications, with ownership checks on status pages.
-- Added safer account deletion: confirmation is required, pending financial activity needs administrator review, and approved requests retain anonymized financial history.
+- **Static/demo-only client pages:** replaced fixed values with user-specific records stored in SQLite.
+- **Loan requests that were only frontend screens:** added server-side validation, database persistence, and ownership checks on application status pages.
+- **No safe account-deletion flow:** added confirmation, administrator review for accounts with pending financial activity, and anonymization that retains financial history.
 
 ## Screenshots
 
@@ -141,6 +141,8 @@ These are local demo credentials only; do not use them in a production deploymen
 3. Approve or reject applications with a note, and review account-deletion requests.
 
 ## Tests and database
+
+The assignment requires at least five pytest unit tests. This is mandatory for Python Pathway students and optional, but encouraged, for everyone else. The current suite has 55 tests covering finance, authentication, access control, client pages, account deletion, and loan applications.
 
 Run the test suite from the project directory:
 
