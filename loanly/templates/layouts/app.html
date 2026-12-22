@@ -10,6 +10,7 @@
     ("admin.overview", "Overview", "speedometer2", ""),
     ("admin.overview", "Applications", "inbox", "#queue"),
     ("admin.borrowers", "Borrowers", "people", ""),
+    ("admin.deletion_requests", "Deletion requests", "person-x", ""),
   ] %}
 {% else %}
   {% set nav_items = [
@@ -49,7 +50,7 @@
             <i class="bi bi-person-circle me-1"></i>{{ g.user.first_name }} {{ g.user.last_name }}
           </button>
           <ul class="dropdown-menu dropdown-menu-end">
-            <li><a class="dropdown-item" href="#">Profile</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('client.profile') }}">Profile</a></li>
             <li><hr class="dropdown-divider" /></li>
             <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">Log out</a></li>
           </ul>

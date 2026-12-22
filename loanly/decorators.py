@@ -13,8 +13,10 @@ Every request loads the logged-in user into `g.user` (a sqlite3.Row or None).
         ...  # g.user is an admin here
 """
 import functools
+import hmac
+import secrets
 
-from flask import g, redirect, request, session, url_for
+from flask import abort, g, redirect, request, session, url_for
 
 from .db import get_db
 
@@ -23,12 +25,28 @@ def load_logged_in_user():
     user_id = session.get("user_id")
     g.user = None
     if user_id is not None:
-        g.user = get_db().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+        g.user = get_db().execute(
+            "SELECT * FROM users WHERE id = ? AND is_deleted = 0", (user_id,)
+        ).fetchone()
 
 
 def home_for(user):
     """Where a user lands after logging in."""
     return url_for("admin.overview") if user["role"] == "admin" else url_for("client.dashboard")
+
+
+def csrf_token():
+    """Return a per-session token for forms that perform sensitive actions."""
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_urlsafe(32)
+    return session["csrf_token"]
+
+
+def validate_csrf_token():
+    expected = session.get("csrf_token", "")
+    submitted = request.form.get("csrf_token", "")
+    if not expected or not submitted or not hmac.compare_digest(expected, submitted):
+        abort(400)
 
 
 def login_required(view):

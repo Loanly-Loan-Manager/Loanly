@@ -10,11 +10,15 @@
     </div>
 
     <ul class="nav nav-pills mb-3" id="loan-filters">
-      <li class="nav-item"><button type="button" class="nav-link active" data-status="All" aria-current="page">All</button></li>
-      <li class="nav-item"><button type="button" class="nav-link" data-status="Active">Active</button></li>
-      <li class="nav-item"><button type="button" class="nav-link" data-status="Pending">Pending</button></li>
-      <li class="nav-item"><button type="button" class="nav-link" data-status="Approved">Approved</button></li>
-      <li class="nav-item"><button type="button" class="nav-link" data-status="Rejected">Rejected</button></li>
+      {% for filter_status in ("All", "Active", "Pending", "Approved", "Rejected") %}
+      <li class="nav-item">
+        <a class="nav-link{% if status == filter_status %} active{% endif %}"
+           {% if status == filter_status %}aria-current="page"{% endif %}
+           href="{{ url_for('client.loans', status=filter_status) if filter_status != 'All' else url_for('client.loans') }}">
+          {{ filter_status }}
+        </a>
+      </li>
+      {% endfor %}
     </ul>
 
     <div class="card">
@@ -24,54 +28,18 @@
             <tr><th>Lender</th><th>Amount</th><th>Interest rate</th><th>Term</th><th>Balance</th><th>Status</th></tr>
           </thead>
           <tbody id="loan-rows">
+            {% for loan in loans %}
             <tr>
-              <td class="fw-semibold">Northwind Bank</td>
-              <td>$12,000</td>
-              <td>8.5%</td>
-              <td>36 months</td>
-              <td>$7,840</td>
-              <td><span class="badge status-badge text-bg-primary">Active</span></td>
+              <td class="fw-semibold">{{ loan.lender }}</td>
+              <td>{{ loan.amount | money }}</td>
+              <td>{{ loan.rate }}%</td>
+              <td>{{ loan.term_months }} months</td>
+              <td>{{ (loan.balance | money) if loan.balance is not none else "—" }}</td>
+              <td><span class="badge status-badge {{ loan.status | status_class }}">{{ loan.status }}</span></td>
             </tr>
-            <tr>
-              <td class="fw-semibold">Contoso Credit Union</td>
-              <td>$4,500</td>
-              <td>11.0%</td>
-              <td>24 months</td>
-              <td>$2,310</td>
-              <td><span class="badge status-badge text-bg-primary">Active</span></td>
-            </tr>
-            <tr>
-              <td class="fw-semibold">Woodgrove Bank</td>
-              <td>$7,500</td>
-              <td>9.2%</td>
-              <td>24 months</td>
-              <td>$7,500</td>
-              <td><span class="badge status-badge text-bg-success">Approved</span></td>
-            </tr>
-            <tr>
-              <td class="fw-semibold">Fabrikam Auto Finance</td>
-              <td>$9,000</td>
-              <td>6.9%</td>
-              <td>48 months</td>
-              <td>$0</td>
-              <td><span class="badge status-badge text-bg-secondary">Paid off</span></td>
-            </tr>
-            <tr>
-              <td class="fw-semibold">LOANLY</td>
-              <td>$5,000</td>
-              <td>12.0%</td>
-              <td>12 months</td>
-              <td>—</td>
-              <td><span class="badge status-badge text-bg-warning">Pending</span></td>
-            </tr>
-            <tr>
-              <td class="fw-semibold">Tailspin Lending</td>
-              <td>$3,000</td>
-              <td>15.5%</td>
-              <td>12 months</td>
-              <td>—</td>
-              <td><span class="badge status-badge text-bg-danger">Rejected</span></td>
-            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-secondary py-4">No loans or applications match this filter.</td></tr>
+            {% endfor %}
           </tbody>
         </table>
       </div>
