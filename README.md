@@ -1,6 +1,6 @@
 # LOANLY
 
-LOANLY is a loan-management web app built with Flask, Jinja templates, SQLite, and PostgreSQL. Clients can manage their finances and apply for loans; administrators can review applications and manage borrowers.
+LOANLY is a loan-management web app built with Flask, Jinja templates, PostgreSQL. Clients can manage their finances and apply for loans; administrators can review applications and manage borrowers.
 
 **Live demo:** <https://loanly-pearl.vercel.app/>
 
