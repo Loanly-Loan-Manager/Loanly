@@ -26,7 +26,7 @@ LOANLY is a loan-management web app built with Flask, Jinja templates, SQLite, a
 
 ## Improvements over the earlier frontend
 
-- **Static/demo-only client pages:** replaced fixed values with user-specific records stored in SQLite or PostgreSQL.
+- **Static/demo-only client pages:** replaced fixed values with user-specific records stored in PostgreSQL.
 - **Loan requests that were only frontend screens:** added server-side validation, database persistence, and ownership checks on application status pages.
 - **No safe account-deletion flow:** added confirmation, administrator review for accounts with pending financial activity, and anonymization that retains financial history.
 
