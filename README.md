@@ -48,7 +48,40 @@ LOANLY is a loan-management web app built with Flask, Jinja templates, and SQLit
 |---|---|
 | ![Admin application queue](docs/screenshots/admin-overview.png) | ![Admin application review](docs/screenshots/admin-review.png) |
 
+### Mobile
+
+<p>
+  <img src="docs/screenshots/mobile-landing.png" alt="Landing page on mobile" width="260" />
+  <img src="docs/screenshots/mobile-dashboard.png" alt="Client dashboard on mobile" width="260" />
+</p>
+
 More screenshots are in [`docs/screenshots`](docs/screenshots).
+
+## User journey
+
+1. **Awareness:** Visit the homepage to learn what LOANLY offers.
+2. **Consideration:** Review the application steps and required information.
+3. **Registration:** Create an account or log in.
+4. **Loan estimate:** Enter an amount and repayment term to see an estimated payment.
+5. **Application:** Complete the form, review the details, and submit the request.
+6. **Admin review:** Track the application while an administrator reviews it.
+7. **Decision:** See whether it was approved or rejected, along with any administrator note.
+
+## UX research
+
+The interface is informed by the project's user journey map, personas, and emotional journey map.
+
+**Full document:** [Loan_Manager_UX_Maps.pdf](docs/ux/Loan_Manager_UX_Maps.pdf)
+
+| User journey map | Emotional journey map |
+|---|---|
+| ![User journey map](docs/ux/1-user-journey-map.png) | ![Emotional journey map](docs/ux/4-emotional-journey-map.png) |
+
+| Applicant persona | Administrator persona |
+|---|---|
+| ![Applicant persona: Alex Johnson](docs/ux/2-persona-applicant.png) | ![Administrator persona: Morgan Lee](docs/ux/3-persona-admin.png) |
+
+> **Main insight:** Waiting for an administrator's decision is the hardest point for applicants. LOANLY shows the pending status and explains what happens next without promising a decision time.
 
 ## Technology
 
@@ -91,6 +124,21 @@ Open <http://127.0.0.1:5000>. On first run, LOANLY creates its SQLite database a
 | Admin | `morgan.lee@example.com` | `loanly123` |
 
 These are local demo credentials only; do not use them in a production deployment.
+
+## How to use LOANLY
+
+### Clients
+
+1. Open the local app at <http://127.0.0.1:5000> after starting Flask.
+2. Register or log in.
+3. Review your loans and finances, record income or expenses, and submit a loan application if needed.
+4. Return to Application status to follow the administrator's decision.
+
+### Administrators
+
+1. Log in with an authorized admin account.
+2. Review loan applications and borrower information in the admin portal.
+3. Approve or reject applications with a note, and review account-deletion requests.
 
 ## Tests and database
 
