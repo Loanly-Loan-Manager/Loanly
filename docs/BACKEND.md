@@ -87,7 +87,7 @@ Clients open a confirmation dialog and enter the exact phrase `Yes i want to del
 
 ### Logged-in user and permissions (`loanly/decorators.py`)
 
-- `g.user` is the logged-in user (or `None`). In templates: `{{ g.user.first_name }}`.
+- `g.user` is the logged-in user (or `None`). In templates: `{% raw %}{{ g.user.first_name }}{% endraw %}`.
 - `@client_required` → only clients (admins get sent to `/admin/`).
 - `@admin_required` → only admins (clients get sent to `/dashboard`).
 
@@ -101,6 +101,7 @@ quote(5000, 12)   # {"monthly": 444.24, "total": 5330.93, "interest": 330.93, "r
 
 ### Template filters (`loanly/filters.py`)
 
+{% raw %}
 ```jinja
 {{ loan.amount | money }}              {# $12,000 #}
 {{ app.amount | money(2) }}            {# $5,000.00 #}
@@ -109,6 +110,7 @@ quote(5000, 12)   # {"monthly": 444.24, "total": 5330.93, "interest": 330.93, "r
 {{ app.decided_at | datetime }}        {# Dec 20, 2026 at 3:32 PM #}
 <span class="badge status-badge {{ loan.status | status_class }}">{{ loan.status }}</span>
 ```
+{% endraw %}
 
 ### Messages to the user
 
