@@ -4,7 +4,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div>
         <h1 class="h3 fw-bold mb-1">Portfolio overview</h1>
-        <p class="text-secondary mb-0" id="page-greeting">Welcome back, Morgan. Monitor lending activity and review new requests.</p>
+        <p class="text-secondary mb-0" id="page-greeting">Welcome back, {{ g.user.first_name }}. Monitor lending activity and review new requests.</p>
       </div>
     </div>
 
@@ -15,8 +15,8 @@
             <span class="stat-icon text-bg-primary"><i class="bi bi-inbox"></i></span>
             <div>
               <p class="small text-secondary mb-1">Total requests</p>
-              <p class="h4 fw-bold mb-0" id="stat-requests">128</p>
-            <p class="small text-secondary mb-0" id="stat-requests-note">+14 this month</p>
+              <p class="h4 fw-bold mb-0" id="stat-requests">{{ stats.total }}</p>
+            <p class="small text-secondary mb-0" id="stat-requests-note">+{{ stats.this_month or 0 }} this month</p>
             </div>
           </div>
         </div>
@@ -27,8 +27,8 @@
             <span class="stat-icon text-bg-warning"><i class="bi bi-hourglass-split"></i></span>
             <div>
               <p class="small text-secondary mb-1">Pending review</p>
-              <p class="h4 fw-bold mb-0" id="stat-pending">3</p>
-            <p class="small text-secondary mb-0" id="stat-pending-note">Oldest: 2 days</p>
+              <p class="h4 fw-bold mb-0" id="stat-pending">{{ stats.pending or 0 }}</p>
+            <p class="small text-secondary mb-0" id="stat-pending-note">{% if oldest_days is not none %}Oldest: {{ oldest_days }} day{{ "" if oldest_days == 1 else "s" }}{% else %}Nothing waiting{% endif %}</p>
             </div>
           </div>
         </div>
@@ -39,8 +39,8 @@
             <span class="stat-icon text-bg-success"><i class="bi bi-cash-stack"></i></span>
             <div>
               <p class="small text-secondary mb-1">Approved volume</p>
-              <p class="h4 fw-bold mb-0" id="stat-volume">$412,500</p>
-            <p class="small text-secondary mb-0" id="stat-volume-note">86 approved loans</p>
+              <p class="h4 fw-bold mb-0" id="stat-volume">{{ stats.approved_volume | money }}</p>
+            <p class="small text-secondary mb-0" id="stat-volume-note">{{ stats.approved or 0 }} approved loans</p>
             </div>
           </div>
         </div>
@@ -51,8 +51,8 @@
             <span class="stat-icon text-bg-secondary"><i class="bi bi-people"></i></span>
             <div>
               <p class="small text-secondary mb-1"><a href="{{ url_for('admin.borrowers') }}" class="link-secondary">Active borrowers</a></p>
-              <p class="h4 fw-bold mb-0" id="stat-borrowers">74</p>
-            <p class="small text-secondary mb-0" id="stat-borrowers-note">12 new this month</p>
+              <p class="h4 fw-bold mb-0" id="stat-borrowers">{{ borrowers }}</p>
+            <p class="small text-secondary mb-0" id="stat-borrowers-note">{{ new_clients }} new clients this month</p>
             </div>
           </div>
         </div>
@@ -62,13 +62,11 @@
     <div class="card" id="queue">
       <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
         <h2 class="h6 fw-bold mb-0">Application queue</h2>
-        <form class="d-flex gap-2" id="queue-form" role="search" action="#">
-          <input class="form-control form-control-sm" id="queue-search" type="search" name="q" placeholder="Search applicant" aria-label="Search applicant" />
-          <select class="form-select form-select-sm" id="queue-status" name="status" aria-label="Filter by status">
+        <form class="d-flex gap-2" id="queue-form" role="search" method="get" action="{{ url_for('admin.overview') }}#queue">
+          <input class="form-control form-control-sm" id="queue-search" type="search" name="q" placeholder="Search applicant" aria-label="Search applicant" value="{{ q }}" />
+          <select class="form-select form-select-sm" id="queue-status" name="status" aria-label="Filter by status" onchange="this.form.submit()">
             <option value="All">All statuses</option>
-            <option value="Pending">Pending</option>
-            <option value="Approved">Approved</option>
-            <option value="Rejected">Rejected</option>
+            {% for s in ["Pending", "Approved", "Rejected"] %}<option{% if s == status %} selected{% endif %}>{{ s }}</option>{% endfor %}
           </select>
         </form>
       </div>
@@ -78,90 +76,30 @@
             <tr><th>ID</th><th>Applicant</th><th>Request</th><th>Monthly income</th><th>Existing debt</th><th>Submitted</th><th>Status</th><th class="text-end">Actions</th></tr>
           </thead>
           <tbody id="queue-rows">
+{% for a in queue %}
             <tr>
-              <td class="text-secondary">#LN-1042</td>
-              <td class="fw-semibold">Alex Johnson</td>
-              <td>$5,000 <span class="text-secondary small">/ 12 mo</span></td>
-              <td>$4,800</td>
-              <td>$10,150</td>
-              <td class="text-secondary">Nov 26</td>
-              <td><span class="badge status-badge text-bg-warning">Pending</span></td>
+              <td class="text-secondary">#LN-{{ a.id }}</td>
+              <td class="fw-semibold">{{ a.first_name }} {{ a.last_name }}</td>
+              <td>{{ a.amount | money }} <span class="text-secondary small">/ {{ a.term_months }} mo</span></td>
+              <td>{{ a.monthly_income | money }}</td>
+              <td>{{ a.existing_debt | money }}</td>
+              <td class="text-secondary">{{ a.submitted_at | date('short') }}</td>
+              <td><span class="badge status-badge {{ a.status | status_class }}">{{ a.status }}</span></td>
               <td>
-                <div class="d-flex gap-1 justify-content-end">
-                  <a href="{{ url_for('admin.application_detail', app_id=1042) }}" class="btn btn-sm btn-outline-secondary">View</a>
-                  <button type="button" class="btn btn-sm btn-success" aria-label="Approve LN-1042"><i class="bi bi-check-lg"></i></button>
-                  <button type="button" class="btn btn-sm btn-danger" aria-label="Reject LN-1042"><i class="bi bi-x-lg"></i></button>
-                </div>
+                {% if a.status == "Pending" %}
+                <form class="d-flex gap-1 justify-content-end" method="post" action="{{ url_for('admin.application_detail', app_id=a.id) }}">
+                  <a href="{{ url_for('admin.application_detail', app_id=a.id) }}" class="btn btn-sm btn-outline-secondary">View</a>
+                  <button type="submit" name="decision" value="approved" class="btn btn-sm btn-success" aria-label="Approve LN-{{ a.id }}"><i class="bi bi-check-lg"></i></button>
+                  <button type="submit" name="decision" value="rejected" class="btn btn-sm btn-danger" aria-label="Reject LN-{{ a.id }}"><i class="bi bi-x-lg"></i></button>
+                </form>
+                {% else %}
+                <div class="text-end"><a href="{{ url_for('admin.application_detail', app_id=a.id) }}" class="btn btn-sm btn-outline-secondary">View</a></div>
+                {% endif %}
               </td>
             </tr>
-            <tr>
-              <td class="text-secondary">#LN-1041</td>
-              <td class="fw-semibold">Jordan Park</td>
-              <td>$15,000 <span class="text-secondary small">/ 36 mo</span></td>
-              <td>$6,200</td>
-              <td>$4,300</td>
-              <td class="text-secondary">Nov 25</td>
-              <td><span class="badge status-badge text-bg-warning">Pending</span></td>
-              <td>
-                <div class="d-flex gap-1 justify-content-end">
-                  <a href="{{ url_for('admin.application_detail', app_id=1042) }}" class="btn btn-sm btn-outline-secondary">View</a>
-                  <button type="button" class="btn btn-sm btn-success" aria-label="Approve LN-1041"><i class="bi bi-check-lg"></i></button>
-                  <button type="button" class="btn btn-sm btn-danger" aria-label="Reject LN-1041"><i class="bi bi-x-lg"></i></button>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td class="text-secondary">#LN-1040</td>
-              <td class="fw-semibold">Sam Rivera</td>
-              <td>$2,500 <span class="text-secondary small">/ 6 mo</span></td>
-              <td>$2,100</td>
-              <td>$8,900</td>
-              <td class="text-secondary">Nov 25</td>
-              <td><span class="badge status-badge text-bg-warning">Pending</span></td>
-              <td>
-                <div class="d-flex gap-1 justify-content-end">
-                  <a href="{{ url_for('admin.application_detail', app_id=1042) }}" class="btn btn-sm btn-outline-secondary">View</a>
-                  <button type="button" class="btn btn-sm btn-success" aria-label="Approve LN-1040"><i class="bi bi-check-lg"></i></button>
-                  <button type="button" class="btn btn-sm btn-danger" aria-label="Reject LN-1040"><i class="bi bi-x-lg"></i></button>
-                </div>
-              </td>
-            </tr>
-            <tr>
-              <td class="text-secondary">#LN-1039</td>
-              <td class="fw-semibold">Taylor Kim</td>
-              <td>$8,000 <span class="text-secondary small">/ 24 mo</span></td>
-              <td>$5,500</td>
-              <td>$1,200</td>
-              <td class="text-secondary">Nov 24</td>
-              <td><span class="badge status-badge text-bg-success">Approved</span></td>
-              <td>
-                <div class="text-end"><a href="{{ url_for('admin.application_detail', app_id=1042) }}" class="btn btn-sm btn-outline-secondary">View</a></div>
-              </td>
-            </tr>
-            <tr>
-              <td class="text-secondary">#LN-1038</td>
-              <td class="fw-semibold">Casey Brooks</td>
-              <td>$20,000 <span class="text-secondary small">/ 48 mo</span></td>
-              <td>$3,000</td>
-              <td>$22,000</td>
-              <td class="text-secondary">Nov 23</td>
-              <td><span class="badge status-badge text-bg-danger">Rejected</span></td>
-              <td>
-                <div class="text-end"><a href="{{ url_for('admin.application_detail', app_id=1042) }}" class="btn btn-sm btn-outline-secondary">View</a></div>
-              </td>
-            </tr>
-            <tr>
-              <td class="text-secondary">#LN-1037</td>
-              <td class="fw-semibold">Riley Diaz</td>
-              <td>$6,000 <span class="text-secondary small">/ 24 mo</span></td>
-              <td>$4,100</td>
-              <td>$2,750</td>
-              <td class="text-secondary">Nov 22</td>
-              <td><span class="badge status-badge text-bg-success">Approved</span></td>
-              <td>
-                <div class="text-end"><a href="{{ url_for('admin.application_detail', app_id=1042) }}" class="btn btn-sm btn-outline-secondary">View</a></div>
-              </td>
-            </tr>
+            {% else %}
+            <tr><td colspan="8" class="text-center text-secondary py-4">No applications match your search.</td></tr>
+            {% endfor %}
           </tbody>
         </table>
       </div>

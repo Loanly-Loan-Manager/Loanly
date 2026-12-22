@@ -2,40 +2,166 @@
 
 Every route is protected with @admin_required, so only admins get here.
 """
-from flask import Blueprint, flash, g, redirect, render_template, request, url_for
+from datetime import date, datetime
+
+from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from .db import get_db
 from .decorators import admin_required
+from .finance import APPLICATION_STATUSES, quote
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+BORROWER_STATUSES = ("Up to date", "Payment late", "Pending application")
 
 
 @bp.route("/")
 @admin_required
 def overview():
-    """TODO (block 5): stats calculated from the database (total requests, pending + oldest,
-    approved volume, active borrowers) and the application queue.
-    Filter with ?q=<name or id>&status=<Pending|Approved|Rejected>."""
-    return render_template("admin/overview.html")
+    db = get_db()
+    month_start = date.today().replace(day=1).isoformat()
+
+    stats = db.execute(
+        "SELECT COUNT(*) AS total,"
+        " SUM(submitted_at >= ?) AS this_month,"
+        " SUM(status = 'Pending') AS pending,"
+        " MIN(CASE WHEN status = 'Pending' THEN submitted_at END) AS oldest_pending,"
+        " SUM(status = 'Approved') AS approved,"
+        " COALESCE(SUM(CASE WHEN status = 'Approved' THEN amount END), 0) AS approved_volume"
+        " FROM applications",
+        (month_start,),
+    ).fetchone()
+    borrowers = db.execute(
+        "SELECT COUNT(DISTINCT user_id) FROM loans WHERE status = 'Active'"
+    ).fetchone()[0]
+    new_clients = db.execute(
+        "SELECT COUNT(*) FROM users WHERE role = 'client' AND customer_since >= ?", (month_start,)
+    ).fetchone()[0]
+
+    oldest_days = None
+    if stats["oldest_pending"]:
+        oldest_days = (datetime.now() - datetime.fromisoformat(stats["oldest_pending"])).days
+
+    # Queue, filtered with ?q=<name or id>&status=<status>
+    q = request.args.get("q", "").strip()
+    status = request.args.get("status", "All")
+    sql = (
+        "SELECT a.*, u.first_name, u.last_name FROM applications a"
+        " JOIN users u ON u.id = a.user_id WHERE 1 = 1"
+    )
+    params = []
+    if q:
+        sql += " AND (u.first_name || ' ' || u.last_name LIKE ? OR CAST(a.id AS TEXT) LIKE ?)"
+        params += [f"%{q}%", f"%{q.upper().lstrip('#').removeprefix('LN-')}%"]
+    if status in APPLICATION_STATUSES:
+        sql += " AND a.status = ?"
+        params.append(status)
+    sql += " ORDER BY a.submitted_at DESC"
+    queue = db.execute(sql, params).fetchall()
+
+    return render_template(
+        "admin/overview.html",
+        stats=stats,
+        oldest_days=oldest_days,
+        borrowers=borrowers,
+        new_clients=new_clients,
+        queue=queue,
+        q=q,
+        status=status,
+    )
 
 
 @bp.route("/applications/<int:app_id>", methods=("GET", "POST"))
 @admin_required
 def application_detail(app_id):
-    """TODO (block 5): show the application, the applicant and their active loans.
-    POST with decision=approved|rejected and note: only if the application is still Pending.
-    Save status, note, decided_at, decided_by. If approved, INSERT a LOANLY loan
-    (status 'Approved', application_id = app_id). Then flash "Decision saved." and redirect."""
+    db = get_db()
+    app = db.execute(
+        "SELECT a.*, u.first_name, u.last_name, u.email, u.customer_since FROM applications a"
+        " JOIN users u ON u.id = a.user_id WHERE a.id = ?",
+        (app_id,),
+    ).fetchone()
+    if app is None:
+        abort(404)
+
     if request.method == "POST":
-        flash("Decisions are not connected yet (block 5).", "warning")
+        decision = request.form.get("decision")
+        note = request.form.get("note", "").strip()
+        if app["status"] != "Pending":
+            flash("This application was already decided.", "warning")
+        elif decision not in ("approved", "rejected"):
+            flash("Choose Approve or Reject.", "danger")
+        else:
+            db.execute(
+                "UPDATE applications SET status = ?, note = ?, decided_at = ?, decided_by = ? WHERE id = ?",
+                (decision.capitalize(), note, datetime.now().replace(microsecond=0).isoformat(),
+                 g.user["id"], app_id),
+            )
+            if decision == "approved":
+                db.execute(
+                    "INSERT INTO loans (user_id, lender, amount, rate, term_months, balance, status, application_id)"
+                    " VALUES (?, 'LOANLY', ?, ?, ?, ?, 'Approved', ?)",
+                    (app["user_id"], app["amount"], app["rate"], app["term_months"], app["amount"], app_id),
+                )
+            db.commit()
+            flash("Decision saved. The client's application status is updated.", "success")
         return redirect(url_for("admin.application_detail", app_id=app_id))
-    return render_template("admin/application.html", app_id=app_id)
+
+    loans = db.execute(
+        "SELECT * FROM loans WHERE user_id = ? AND status = 'Active' ORDER BY balance DESC",
+        (app["user_id"],),
+    ).fetchall()
+    dti = app["existing_debt"] / app["monthly_income"] if app["monthly_income"] else None
+    return render_template(
+        "admin/application.html",
+        app=app,
+        loans=loans,
+        estimate=quote(app["amount"], app["term_months"], app["rate"]),
+        dti=dti,
+    )
 
 
 @bp.route("/borrowers")
 @admin_required
 def borrowers():
-    """TODO (block 5): every client with number of active loans, total debt, monthly income,
-    customer since and status (Up to date / Payment late / Pending application).
-    Filter with ?q=<name or email>&status=<status>."""
-    return render_template("admin/borrowers.html")
+    rows = get_db().execute(
+        "SELECT u.*,"
+        " (SELECT COUNT(*) FROM loans l WHERE l.user_id = u.id AND l.status = 'Active') AS loan_count,"
+        " (SELECT COALESCE(SUM(balance), 0) FROM loans l WHERE l.user_id = u.id AND l.status = 'Active') AS total_debt,"
+        " (SELECT MAX(id) FROM applications a WHERE a.user_id = u.id) AS latest_app,"
+        " EXISTS (SELECT 1 FROM applications a WHERE a.user_id = u.id AND a.status = 'Pending') AS has_pending"
+        " FROM users u WHERE u.role = 'client' ORDER BY u.last_name, u.first_name"
+    ).fetchall()
+
+    people = []
+    for row in rows:
+        person = dict(row)
+        if row["payment_status"] == "late":
+            person["status"] = "Payment late"
+        elif row["has_pending"]:
+            person["status"] = "Pending application"
+        else:
+            person["status"] = "Up to date"
+        people.append(person)
+
+    active_count = sum(1 for p in people if p["loan_count"] > 0)
+    total = len(people)
+
+    # Filter with ?q=<name or email>&status=<status>
+    q = request.args.get("q", "").strip()
+    status = request.args.get("status", "All")
+    if q:
+        needle = q.lower()
+        people = [p for p in people
+                  if needle in f"{p['first_name']} {p['last_name']}".lower() or needle in p["email"].lower()]
+    if status in BORROWER_STATUSES:
+        people = [p for p in people if p["status"] == status]
+
+    return render_template(
+        "admin/borrowers.html",
+        people=people,
+        active_count=active_count,
+        total=total,
+        q=q,
+        status=status,
+        statuses=BORROWER_STATUSES,
+    )

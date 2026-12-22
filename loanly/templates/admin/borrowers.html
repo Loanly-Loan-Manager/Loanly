@@ -6,105 +6,46 @@
         <h1 class="h3 fw-bold mb-1">Borrowers</h1>
         <p class="text-secondary mb-0">Active borrower records and their current debt.</p>
       </div>
-      <span class="badge text-bg-light border fs-6" id="borrower-count">74 active borrowers</span>
+      <span class="badge text-bg-light border fs-6" id="borrower-count">{{ active_count }} active borrower{{ "" if active_count == 1 else "s" }}</span>
     </div>
 
     <div class="card">
       <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
         <h2 class="h6 fw-bold mb-0">All borrowers</h2>
-        <form class="d-flex gap-2" id="borrower-form" role="search" action="#">
-          <input class="form-control form-control-sm" id="borrower-search" type="search" name="q" placeholder="Search by name or email" aria-label="Search borrowers" />
-          <select class="form-select form-select-sm" id="borrower-status" name="status" aria-label="Filter by status">
+        <form class="d-flex gap-2" id="borrower-form" role="search" method="get" action="{{ url_for('admin.borrowers') }}">
+          <input class="form-control form-control-sm" id="borrower-search" type="search" name="q" placeholder="Search by name or email" aria-label="Search borrowers" value="{{ q }}" />
+          <select class="form-select form-select-sm" id="borrower-status" name="status" aria-label="Filter by status" onchange="this.form.submit()">
             <option value="All">All</option>
-            <option value="Up to date">Up to date</option>
-            <option value="Payment late">Payment late</option>
-            <option value="Pending application">Pending application</option>
+            {% for s in statuses %}<option{% if s == status %} selected{% endif %}>{{ s }}</option>{% endfor %}
           </select>
         </form>
       </div>
       <div class="table-responsive">
         <table class="table text-nowrap table-hover align-middle">
           <thead>
-            <tr><th>Borrower</th><th>Loans</th><th>Total debt</th><th>Monthly income</th><th>Customer since</th><th>Status</th><th class="text-end">Profile</th></tr>
+            <tr><th>Borrower</th><th>Loans</th><th>Total debt</th><th>Monthly income</th><th>Customer since</th><th>Status</th><th class="text-end">Application</th></tr>
           </thead>
-          <tbody id="borrower-rows">
+          {% for p in people %}
           <tr>
             <td>
-              <span class="fw-semibold d-block">Alex Johnson</span>
-              <span class="small text-secondary">alex.johnson@example.com</span>
+              <span class="fw-semibold d-block">{{ p.first_name }} {{ p.last_name }}</span>
+              <span class="small text-secondary">{{ p.email }}</span>
             </td>
-            <td>2</td>
-            <td>$10,150</td>
-            <td>$4,800</td>
-            <td class="text-secondary">Mar 2025</td>
-            <td><span class="badge text-bg-warning">Pending application</span></td>
-            <td class="text-end"><a href="#" class="btn btn-sm btn-outline-secondary">View profile</a></td>
+            <td>{{ p.loan_count }}</td>
+            <td>{{ p.total_debt | money }}</td>
+            <td>{{ p.monthly_income | money }}</td>
+            <td class="text-secondary">{{ p.customer_since | date('month') }}</td>
+            <td><span class="badge {{ p.status | status_class }}">{{ p.status }}</span></td>
+            <td class="text-end">{% if p.latest_app %}<a href="{{ url_for('admin.application_detail', app_id=p.latest_app) }}" class="btn btn-sm btn-outline-secondary">Latest application</a>{% else %}<span class="small text-secondary">No applications</span>{% endif %}</td>
           </tr>
-          <tr>
-            <td>
-              <span class="fw-semibold d-block">Taylor Kim</span>
-              <span class="small text-secondary">taylor.kim@example.com</span>
-            </td>
-            <td>1</td>
-            <td>$8,000</td>
-            <td>$5,500</td>
-            <td class="text-secondary">Nov 2026</td>
-            <td><span class="badge text-bg-success">Up to date</span></td>
-            <td class="text-end"><a href="#" class="btn btn-sm btn-outline-secondary">View profile</a></td>
-          </tr>
-          <tr>
-            <td>
-              <span class="fw-semibold d-block">Riley Diaz</span>
-              <span class="small text-secondary">riley.diaz@example.com</span>
-            </td>
-            <td>1</td>
-            <td>$6,000</td>
-            <td>$4,100</td>
-            <td class="text-secondary">Nov 2026</td>
-            <td><span class="badge text-bg-success">Up to date</span></td>
-            <td class="text-end"><a href="#" class="btn btn-sm btn-outline-secondary">View profile</a></td>
-          </tr>
-          <tr>
-            <td>
-              <span class="fw-semibold d-block">Jamie Chen</span>
-              <span class="small text-secondary">jamie.chen@example.com</span>
-            </td>
-            <td>2</td>
-            <td>$14,300</td>
-            <td>$6,800</td>
-            <td class="text-secondary">Jan 2025</td>
-            <td><span class="badge text-bg-success">Up to date</span></td>
-            <td class="text-end"><a href="#" class="btn btn-sm btn-outline-secondary">View profile</a></td>
-          </tr>
-          <tr>
-            <td>
-              <span class="fw-semibold d-block">Chris Patel</span>
-              <span class="small text-secondary">chris.patel@example.com</span>
-            </td>
-            <td>1</td>
-            <td>$3,200</td>
-            <td>$2,900</td>
-            <td class="text-secondary">Jun 2025</td>
-            <td><span class="badge text-bg-danger">Payment late</span></td>
-            <td class="text-end"><a href="#" class="btn btn-sm btn-outline-secondary">View profile</a></td>
-          </tr>
-          <tr>
-            <td>
-              <span class="fw-semibold d-block">Sam Rivera</span>
-              <span class="small text-secondary">sam.rivera@example.com</span>
-            </td>
-            <td>3</td>
-            <td>$8,900</td>
-            <td>$2,100</td>
-            <td class="text-secondary">Aug 2024</td>
-            <td><span class="badge text-bg-warning">Pending application</span></td>
-            <td class="text-end"><a href="#" class="btn btn-sm btn-outline-secondary">View profile</a></td>
-          </tr>
+          {% else %}
+          <tr><td colspan="7" class="text-center text-secondary py-4">No borrowers match your search.</td></tr>
+          {% endfor %}
           </tbody>
         </table>
       </div>
       <div class="card-footer bg-white py-3">
-        <span class="small text-secondary" id="borrower-shown">Showing 6 of 74</span>
+        <span class="small text-secondary" id="borrower-shown">Showing {{ people | length }} of {{ total }}</span>
       </div>
     </div>
 {% endblock %}
