@@ -14,6 +14,11 @@ class PostgresConnection:
         self.connection = connection
 
     def execute(self, query, parameters=()):
+        # SQLite needs "BEGIN IMMEDIATE" to lock before a read-then-write.
+        # PostgreSQL has no such statement: psycopg already opens a transaction
+        # on the first query, so there is nothing to run.
+        if query.strip().upper() == "BEGIN IMMEDIATE":
+            return None
         return self.connection.execute(query.replace("?", "%s"), parameters)
 
     def commit(self):
